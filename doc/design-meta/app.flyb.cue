@@ -1,5 +1,7 @@
 package flyb
 
+import "list"
+
 source: "design-migration"
 name:   "design-migration"
 modules: ["design", "documentation"]
@@ -68,6 +70,33 @@ reports: [
       }]
     }]
   },
+  {
+    title: "Document schemas and rendering"
+    filepath: "../design/DOCUMENT_SCHEMAS.md"
+    description: "Proposed JSON Schema validation and annotation-driven rendering for referenced files."
+    sections: [
+      {
+        title: "Document contract"
+        sections: [
+          {title: "Audience and scope", notes: ["document-schema.scope"]},
+          {title: "Bindings", notes: ["document-schema.bindings", "document-schema.example.manifest"]},
+          {title: "Document projection and validation", notes: ["document-schema.transform"]},
+          {title: "Lint contract", notes: ["document-schema.lint", "document-schema.example.commands"]},
+        ]
+      },
+      {
+        title: "Markdown rendering"
+        sections: [
+          {title: "Presentation hints", notes: ["document-schema.render"]},
+          {title: "Typed examples", notes: ["document-schema.example.payloads"]},
+        ]
+      },
+      {
+        title: "Verification"
+        sections: [{title: "Expected behavior", notes: ["document-schema.acceptance"]}]
+      },
+    ]
+  },
 ]
 
 argumentRegistry: {
@@ -76,7 +105,7 @@ argumentRegistry: {
 }
 
 
-notes: [
+notes: list.Concat([[
   {
     name: "action.generate.json"
     title: "Generate JSON graph export"
@@ -875,7 +904,7 @@ notes: [
     markdown: "Validate required fields, types, and cross-references and attach precise config locations to diagnostics."
     labels: ["flow", "call"]
   },
-]
+], #documentSchemaNotes])
 
 
 relationships: [
