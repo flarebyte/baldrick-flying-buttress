@@ -23,4 +23,10 @@ files: [{
 }, {
 	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_gitignore.py"
 	destination: "e2e/repo_organisation/test_gitignore.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_flarebyte_config.py"
+	destination: "e2e/repo_organisation/test_flarebyte_config.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_github_workflows.py"
+	destination: "e2e/repo_organisation/test_github_workflows.py"
 }]

@@ -28,11 +28,22 @@ version against `main`. It also uses `jscpd`, `scc`, and the metadata tools
 listed below. Run `make release-check` for the additional Flyb contract,
 race, and performance checks.
 
+## Default branch protection
+
+GitHub Actions runs the Go and Python checks on pull requests and reports
+them as `CI passed`. Before applying the branch policy declared in
+`.gh-flarebyte.cue`, verify that check on a real PR. A repository administrator
+can then run `gh flarebyte repo update` and verify the result with
+`gh flarebyte repo audit`. The declared safety rules require PRs and block
+force pushes and branch deletion. As in the shared Go extension profile,
+administrators can explicitly bypass CI when merging a PR.
+
 ## Sync shared files from Reserve
 
 [`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the Go metadata pipelines from
 Reserve’s `go/all` profile and the shared `ready.sh` and repository checks
-from `go/cli`. It also maps the Python test metadata pipeline from
+from `go/cli`, including the config and PR workflow safeguards. It also maps
+the Python test metadata pipeline from
 `python/all`. The remaining repository checks cover Flyb’s own CLI layout.
 
 ```sh

@@ -4,5 +4,7 @@ exclude = [
     "__init__.py",
     "test_contributing.py",
     "test_corkboard.py",
+    "test_flarebyte_config.py",
+    "test_github_workflows.py",
     "test_gitignore.py",
 ]

@@ -16,9 +16,11 @@ meta:
     - assertValidateAndListBlocked
     - assertValidateOutput
     - fsLoaderFactory
+    - readConfigGolden
     - runAndAssertCommand
     - runAndAssertCommandSet
   import_files_list:
+    - encoding/json
     - github.com/flarebyte/baldrick-flying-buttress/internal/load
     - github.com/flarebyte/baldrick-flying-buttress/internal/outcome
     - github.com/flarebyte/baldrick-flying-buttress/internal/pipeline
