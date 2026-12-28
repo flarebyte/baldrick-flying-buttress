@@ -1,5 +1,8 @@
 version: 1
 files: [{
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/ready.sh"
+	destination: "ready.sh"
+}, {
 	source:      "github:flarebyte:baldrick-reserve:shared/go/all/pipeline-go-maat.thoth.cue"
 	destination: "pipeline-go-maat.thoth.cue"
 }, {
@@ -8,4 +11,16 @@ files: [{
 }, {
 	source:      "github:flarebyte:baldrick-reserve:shared/python/all/pipeline-python-test-maat.thoth.cue"
 	destination: "pipeline-python-test-maat.thoth.cue"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/__init__.py"
+	destination: "e2e/repo_organisation/__init__.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_contributing.py"
+	destination: "e2e/repo_organisation/test_contributing.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_corkboard.py"
+	destination: "e2e/repo_organisation/test_corkboard.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_gitignore.py"
+	destination: "e2e/repo_organisation/test_gitignore.py"
 }]

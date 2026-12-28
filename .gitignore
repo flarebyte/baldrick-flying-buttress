@@ -94,4 +94,5 @@ shared-script/
 
 # Python E2E caches
 __pycache__/
+*.pyc
 .ruff_cache/

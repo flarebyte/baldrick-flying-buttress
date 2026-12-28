@@ -1,5 +1,8 @@
 # Contributing
 
+See the [README](README.md) for installation and CLI usage. The generated
+[flow design](doc/design/FLOW_DESIGN.md) traces the validation and reporting paths.
+
 Run these commands from the repository root. Use Go 1.23 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
 
 ## Build and check
@@ -13,18 +16,24 @@ gh flarebyte e2e
 make release-check
 ```
 
-Use `gh flarebyte format` to format source and review the resulting diff. If the formatter selects an outdated local Biome under `node_modules/.bin`, update that installation or use a clean checkout. The E2E suite in `e2e` builds the checkout's CLI in a temporary directory. Run it directly with `python3 -B -m unittest discover -s e2e -v`. Run a focused Go check with `go test ./internal/cli -run TestContract`. Use `gh flarebyte cov` for package coverage and `make coverage-threshold` for the separate per-function gate.
+Use `gh flarebyte format` to format source and review the resulting diff. If the formatter selects an outdated local Biome under `node_modules/.bin`, update that installation or use a clean checkout. The E2E suite in `e2e` builds the checkout's CLI in a temporary directory. Run it directly with `python3 -B -m unittest discover -s e2e -v`, or select
+the repository checks with `python3 -B -m unittest discover -s e2e/repo_organisation -t e2e -v`. Run a focused Go check with `go test ./internal/cli -run TestContract`. Use `gh flarebyte cov` for package coverage and `make coverage-threshold` for the separate per-function gate.
 
 ## Check pull request readiness
 
-Run `./ready.sh` with GitHub CLI and the `gh-arrow` and `gh-flarebyte`
-extensions installed. It checks Reserve drift, validates the Flarebyte
-config, and runs lint, Go and E2E tests, and the project-specific checks.
+Run `bash ./ready.sh` on a feature branch with GitHub CLI and `gh-flarebyte`
+installed. The shared Reserve script formats the checkout, then checks lint,
+coverage, duplication, complexity, metadata, E2E tests, and the release
+version against `main`. It also uses `jscpd`, `scc`, and the metadata tools
+listed below. Run `make release-check` for the additional Flyb contract,
+race, and performance checks.
 
 ## Sync shared files from Reserve
 
-[`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the two Go metadata pipelines
-and the Python test metadata pipeline from Baldrick Reserve.
+[`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the Go metadata pipelines from
+Reserve’s `go/all` profile and the shared `ready.sh` and repository checks
+from `go/cli`. It also maps the Python test metadata pipeline from
+`python/all`. The remaining repository checks cover Flyb’s own CLI layout.
 
 ```sh
 gh arrow sync check
@@ -32,8 +41,10 @@ gh arrow sync diff
 gh arrow sync
 ```
 
-Run `gh arrow sync diff` to inspect drift before applying it. After applying
-a pipeline update, run `gh flarebyte meta` and review the metadata diff.
+Run `gh arrow sync diff` to inspect drift before applying it. Use
+`bash ./ready.sh` after syncing because Arrow does not preserve the
+executable bit when replacing files. After applying a pipeline update,
+run `gh flarebyte meta` and review the metadata diff.
 
 ## Refresh design docs and metadata
 
