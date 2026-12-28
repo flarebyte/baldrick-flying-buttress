@@ -7,7 +7,7 @@ meta:
     - node:path
   language: typescript
   testcase_titles_list:
-    - flyb directory config matches equivalent app.cue package config
+    - flyb directory config matches equivalent Flyb manifest config
     - flyb generate json stdout matches golden
     - flyb generate markdown can show note labels when requested
     - flyb generate markdown can target a single report

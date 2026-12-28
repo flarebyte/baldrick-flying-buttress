@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,7 +10,26 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const rootDir = join(import.meta.dir, '..', '..');
-const binPath = join(rootDir, '.e2e-bin', 'flyb');
+let binPath: string;
+let buildDir: string;
+
+beforeAll(() => {
+  buildDir = mkdtempSync(join(tmpdir(), 'flyb-e2e-build-'));
+  binPath = join(buildDir, 'flyb');
+  const result = Bun.spawnSync({
+    cmd: ['go', 'build', '-o', binPath, './cmd/flyb'],
+    cwd: rootDir,
+    env: { ...process.env, CGO_ENABLED: '0' },
+    stderr: 'pipe',
+  });
+  if (result.exitCode !== 0) {
+    throw new Error(`go build failed: ${result.stderr.toString()}`);
+  }
+}, 120_000);
+
+afterAll(() => {
+  if (buildDir) rmSync(buildDir, { recursive: true, force: true });
+});
 const fixturePath = join(rootDir, 'testdata', 'app.raw.json');
 const cueFixturePath = join(rootDir, 'testdata', 'app.cue');
 const namesFixturePath = join(rootDir, 'testdata', 'names.raw.json');
@@ -53,7 +72,7 @@ const markdownFileRawCSVFixturePath = join(
   'markdown.file.rawcsv.raw.json',
 );
 const designMetaDirPath = join(rootDir, 'doc', 'design-meta');
-const designMetaAppCuePath = join(designMetaDirPath, 'app.cue');
+const designMetaAppCuePath = join(designMetaDirPath, 'app.flyb.cue');
 
 function runFlyb(args: string[]) {
   const result = Bun.spawnSync({
@@ -77,8 +96,10 @@ function readGolden(name: string) {
   return readFileSync(join(import.meta.dir, 'testdata', name));
 }
 
-function bytesHex(data: Uint8Array) {
-  return Buffer.from(data).toString('hex');
+function bytesHex(data: Uint8Array | string) {
+  return Buffer.from(
+    typeof data === 'string' ? new TextEncoder().encode(data) : data,
+  ).toString('hex');
 }
 
 function makeTempFixture(sourcePath: string) {
@@ -120,7 +141,9 @@ function assertGenerateMarkdownOutput(
 
 test('flyb validate stdout matches golden', () => {
   const got = runFlyb(['validate', '--config', fixturePath]);
-  const wantStdout = readGolden('validate.stdout.golden');
+  const wantStdout = readGolden('validate.stdout.golden')
+    .toString()
+    .replaceAll('<fixture-path>', JSON.stringify(fixturePath).slice(1, -1));
 
   expect(got.exitCode).toBe(1);
   expect(bytesHex(got.stdout)).toBe(bytesHex(wantStdout));
@@ -129,14 +152,16 @@ test('flyb validate stdout matches golden', () => {
 
 test('flyb validate with cue fixture stdout matches golden', () => {
   const got = runFlyb(['validate', '--config', cueFixturePath]);
-  const wantStdout = readGolden('validate-cue.stdout.golden');
+  const wantStdout = readGolden('validate-cue.stdout.golden')
+    .toString()
+    .replaceAll('<fixture-path>', JSON.stringify(cueFixturePath).slice(1, -1));
 
   expect(got.exitCode).toBe(1);
   expect(bytesHex(got.stdout)).toBe(bytesHex(wantStdout));
   expect(bytesHex(got.stderr)).toBe('');
 });
 
-test('flyb directory config matches equivalent app.cue package config', () => {
+test('flyb directory config matches equivalent Flyb manifest config', () => {
   const validateFromDir = runFlyb(['validate', '--config', designMetaDirPath]);
   const validateFromFile = runFlyb([
     'validate',

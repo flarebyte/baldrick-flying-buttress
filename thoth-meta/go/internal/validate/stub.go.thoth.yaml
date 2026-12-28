@@ -1,8 +1,6 @@
 locator: internal/validate/stub.go
 meta:
-  purpose: "Provides validation logic in stub.go to keep app configuration and graph semantics safe and deterministic."
-  responsibilities: "validate structured inputs; enforce policy and schema constraints; enrich diagnostics with stable context; normalize data for downstream steps"
-  architecture_notes: "Validation is decomposed by concern (schema, args, labels, graph integrity, diagnostics) to keep rule changes localized and testable."
+  architecture_notes: Validation is decomposed by concern (schema, args, labels, graph integrity, diagnostics) to keep rule changes localized and testable.
   function_list:
     - LoadStub
     - ValidateStub
@@ -10,3 +8,8 @@ meta:
     - context
     - github.com/flarebyte/baldrick-flying-buttress/internal/domain
   language: go
+  method_list:
+    - stubAppLoaderLoad
+    - stubAppValidatorValidate
+  purpose: Provides validation logic in stub.go to keep app configuration and graph semantics safe and deterministic.
+  responsibilities: validate structured inputs; enforce policy and schema constraints; enrich diagnostics with stable context; normalize data for downstream steps

@@ -29,12 +29,7 @@ flyb --help
 
 Top-level help is designed to be useful to both humans and AI agents: running `flyb` with no arguments explains accepted config forms, core workflows, and the deterministic/machine-friendly behavior of the tool.
 
-Build locally for development:
-
-```bash
-make build-dev
-./.e2e-bin/flyb --version
-```
+See [Contributing](CONTRIBUTING.md) to build Flyb from a checkout and run the project checks.
 
 Use a minimal example project:
 

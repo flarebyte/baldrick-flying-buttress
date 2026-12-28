@@ -104,6 +104,11 @@ build: {
   ]
 }
 
+e2e: {
+  runtime: "bun"
+  root:    "script/e2e"
+}
+
 release: {
   versionSource:    "main.project.yaml"
   tagPrefix:        "v"

@@ -1,8 +1,6 @@
 locator: internal/cli/root.go
 meta:
-  purpose: "Implements CLI behavior for root.go so commands expose deterministic, machine-friendly output surfaces."
-  responsibilities: "parse command inputs; call pipeline/domain services; render structured outputs or diagnostics; enforce deterministic CLI behavior"
-  architecture_notes: "CLI logic is split into focused files per command area to keep Cobra wiring thin and to isolate rendering from validation and domain logic."
+  architecture_notes: CLI logic is split into focused files per command area to keep Cobra wiring thin and to isolate rendering from validation and domain logic.
   function_list:
     - Execute
     - ExecuteContext
@@ -38,3 +36,10 @@ meta:
     - io
     - runtime
   language: go
+  method_list:
+    - generateJSONActionAllowOnValidationErrors
+    - generateJSONActionExecute
+    - validateActionAllowOnValidationErrors
+    - validateActionExecute
+  purpose: Implements CLI behavior for root.go so commands expose deterministic, machine-friendly output surfaces.
+  responsibilities: parse command inputs; call pipeline/domain services; render structured outputs or diagnostics; enforce deterministic CLI behavior

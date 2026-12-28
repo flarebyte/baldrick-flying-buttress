@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 
-// Bun/TypeScript rewrite of build-go.mjs (zx)
-// Builds Go binaries for multiple platforms and writes checksums
+// Builds version-stamped release binaries and writes their checksums.
 
 import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
@@ -28,7 +27,7 @@ function ensureGoEnv(baseEnv: Record<string, string>, cwd: string) {
   }
 }
 
-async function readVersionFromProjectYAML(
+export async function readVersionFromProjectYAML(
   p = 'main.project.yaml',
 ): Promise<string> {
   const raw = await readFileSafe(p);
@@ -104,16 +103,15 @@ async function sha256File(filePath: string): Promise<string> {
   return hash.digest('hex');
 }
 
-async function main() {
-  const version = (await readVersionFromProjectYAML()).trim();
+export async function buildReleaseArtifacts(version: string, outputDir = 'build') {
   if (!version)
     throw new Error('version not found in main.project.yaml (tags.version)');
 
   const currentDirectory = process.cwd();
-  const folderName = path.basename(currentDirectory);
+  const artifactName = 'baldrick-flying-buttress';
   const modulePath =
     (await runCapture(['go', 'list', '-m'], { cwd: currentDirectory })) ||
-    `github.com/flarebyte/${folderName}`;
+    `github.com/flarebyte/${artifactName}`;
   const commitFromGit = await runCapture(
     ['git', 'rev-parse', '--short=12', 'HEAD'],
     { cwd: currentDirectory },
@@ -133,7 +131,7 @@ async function main() {
     { label: 'macOS (Apple Silicon)', os: 'darwin', arch: 'arm64' },
   ] as const;
 
-  await ensureDir('build');
+  await ensureDir(outputDir);
   await ensureDir(path.join(currentDirectory, '.gocache'));
   await ensureDir(path.join(currentDirectory, '.gomodcache'));
 
@@ -157,7 +155,7 @@ async function main() {
       env.MACOSX_DEPLOYMENT_TARGET = env.MACOSX_DEPLOYMENT_TARGET || '11.0';
     }
 
-    const out = path.join('build', `${folderName}-${p.os}-${p.arch}`);
+    const out = path.join(outputDir, `${artifactName}-${p.os}-${p.arch}`);
     await runChecked(
       ['go', 'build', '-o', out, '-ldflags', ldflags, './cmd/flyb'],
       {
@@ -171,12 +169,18 @@ async function main() {
   const lines: string[] = [];
   for (const f of builtFiles) {
     const digest = await sha256File(f);
-    lines.push(`${digest}  ${f}`);
+    lines.push(`${digest}  ${path.basename(f)}`);
   }
-  await fs.writeFile('build/checksums.txt', `${lines.join('\n')}\n`, 'utf8');
+  const checksums = path.join(outputDir, 'checksums.txt');
+  await fs.writeFile(checksums, `${lines.join('\n')}\n`, 'utf8');
+  return [...builtFiles, checksums];
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  try {
+    await buildReleaseArtifacts((await readVersionFromProjectYAML()).trim());
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
+}
