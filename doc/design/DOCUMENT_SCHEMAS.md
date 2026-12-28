@@ -68,6 +68,11 @@ flyb lint documents --config ./doc/project.flyb.cue
 
 # Only opted-in notes use the schema's presentation hints.
 flyb generate markdown --config ./doc/project.flyb.cue
+
+# If this manifest uses the unsupported hidden example, lint can succeed.
+# Generation exits 2, writes a diagnostic to stderr, and leaves outputs untouched.
+flyb lint documents --config ./doc/unsupported-hidden.flyb.cue
+flyb generate markdown --config ./doc/unsupported-hidden.flyb.cue
 ```
 
 #### Lint referenced documents for CI
@@ -84,9 +89,9 @@ Exit 0 with an empty diagnostics array when all selected inputs pass, or when no
 
 In v1, bundle the rendering vocabulary and its `markdown` extension meta-schema with the Flyb binary. Use the validator’s bundled Draft 2020-12 dialect and standard vocabulary resources. Resource URIs identify registered resources, including when the URI has an HTTPS form. The compiler never issues network requests, looks for a previously downloaded cache entry, or opens an undeclared external resource. An unknown dialect, vocabulary, or external resource fails resolution locally.
 
-Compile input document schemas under the standard Draft 2020-12 validation dialect. A schema can use the standard `$schema` identifier or omit it. Instance validation ignores `markdown` and lint does not enable the rendering vocabulary.
+Compile input document schemas with the ordinary Draft 2020-12 document-validation compiler for both lint and generation. A schema can use the standard `$schema` identifier or omit it. This compiler ignores `markdown`. It never registers or asserts the rendering vocabulary, so even malformed rendering annotations cannot affect ordinary schema compilation or lint results.
 
-On the first use of schema-driven rendering, bootstrap the extension meta-schema with `jsonschema/v6`. Create a local compiler with `UseLoader` set to reject unregistered resources. Use `AddResource` to load the embedded meta-schema, then compile it against the bundled standard dialect. Register the compiled meta-schema with the Markdown vocabulary using `RegisterVocabulary` in the rendering compiler before compiling consumer resources for rendering. Compile the extension meta-schema once per invocation. Apply it separately to supported schema nodes of opted-in notes. Malformed annotations fail this rendering check without changing standard schema compilation or lint outcomes. Failure to compile the built-in extension meta-schema is a runtime error in the rendering invocation.
+Prepare a separate local rendering annotation checker on the first use of schema-driven rendering. Use `jsonschema/v6` with `UseLoader` set to reject unregistered resources. Use `AddResource` to load the embedded extension meta-schema and compile it against the bundled standard dialect once per invocation. Register the Markdown vocabulary with that compiled meta-schema through `RegisterVocabulary` in the rendering context only. Registration makes the vocabulary available to this context. The renderer explicitly checks supported schema nodes of opted-in notes against the compiled meta-schema. Registering the vocabulary does not turn annotations into assertions when compiling an ordinary consumer schema. Failure to compile the built-in extension meta-schema is a runtime error in the rendering invocation.
 
 The v1 registry contains only resources bundled with the program and document schemas explicitly read through the manifest-relative bindings. The approved standard dialect resources are available internally for meta-schema validation. Loading an application schema does not authorize it to load other files or network resources. Public identifiers for the rendering vocabulary and meta-schema are an implementation decision.
 
@@ -106,9 +111,13 @@ The keyword value is an object with a required `type`. Its five variants are `he
 - `bullet-list` renders an array of scalars as escaped Markdown list items in source order. Strings render as text, and numbers, booleans, and null use JSON spelling. Normalize line breaks in a scalar list item to spaces so each value occupies one list item.
 - `hidden` emits nothing for the value or any descendant. Headings, paragraphs, and code blocks consume only scalar values and never serialize objects or arrays. A bullet list cannot enclose annotated item schemas, so list output cannot bypass an item-level `hidden` hint.
 
-Start at the root schema and follow literal `properties` and array `prefixItems` and `items` nodes. Unannotated containers pass through to these children, and unannotated leaves emit nothing. Visit present object properties in lexical key order and array elements by index. A prefix schema covers its index and `items` covers the remaining elements. Join emitted blocks with a blank line. Absent optional values produce no block. A renderer does not choose branches or follow references for annotations under `$ref`, `$dynamicRef`, `allOf`, `oneOf`, `anyOf`, conditionals, or pattern properties in v1. Place a `hidden` hint directly on a supported node to suppress its value. JSON Schema validation still follows its applicable keywords.
+Start at the root schema and follow literal `properties` and array `prefixItems` and `items` nodes. Unannotated containers pass through to these children, and unannotated leaves emit nothing. Visit present object properties in lexical key order and array elements by index. A prefix schema covers its index and `items` covers the remaining elements. Join emitted blocks with a blank line. Absent optional values produce no block. V1 does not render annotations through references, combinators, conditionals, pattern properties, or other subschema paths. A `hidden` hint at a supported literal node suppresses the whole value, including its descendants. Ordinary JSON Schema validation still follows its applicable keywords.
 
-Lint ignores presentation annotations and still rejects malformed JSON or invalid JSON Schema during compilation. The renderer checks the keyword shape at supported schema locations, then validates the complete projected document and renders it. A missing schema, absence of supported annotations, malformed annotation, or a value incompatible with its rendering mode produces a rendering diagnostic for that note. A diagnostic can identify the offending schema or instance location. A correctly annotated schema can render no blocks, for example when all values are hidden. Rendering cannot execute code, evaluate templates, fetch resources, or change the document projection.
+Before rendering an opted-in document, run a schema-aware preflight to detect any `markdown: { "type": "hidden" }` reachable through an unsupported subschema path. Walk schema-valued keywords from the root, including every combinator and conditional branch, and follow same-resource reference targets. Visit definitions when reached by a reference. Analyze all possible same-resource targets of a dynamic reference, or fail rendering if the checker cannot establish a safe bound. Inspect a node reached by an unsupported path even when it is also reachable by a supported one. Track visited schema locations by traversal mode and effective reference scope rather than the full traversal stack so cycles terminate while unsupported paths remain detectable. If a `hidden` hint is reached through any unsupported path, fail rendering even if that path's branch would not validate the instance. Ordinary instance properties and literal `const` or `enum` values are data and do not count as annotations.
+
+Lint ignores presentation annotations and still rejects malformed JSON or invalid JSON Schema during compilation. The renderer checks the keyword shape at supported schema locations, runs the preflight, and validates the complete projected document using the ordinary validator. A missing schema, absence of supported annotations, malformed annotation, unsafe placement of `hidden`, or a value incompatible with its rendering mode is a runtime failure of `generate markdown`. Use its existing exit status 2 and stderr. Include the manifest-relative document and selected schema paths and the offending schema or instance JSON Pointer when available. Keep the existing outcome for upstream manifest load and validation failures.
+
+Render every selected report before writing any of them, as the existing Markdown worker flow does. If a schema-driven render fails, leave all selected output files unchanged and leave missing destinations absent. A correctly annotated schema can render no blocks, for example when all values are hidden. Rendering cannot execute code, evaluate templates, fetch resources, or change the document projection.
 
 ### Rendered example
 
@@ -206,6 +215,7 @@ export type JsonSchema =
       required?: string[];
       additionalProperties?: boolean;
       items?: JsonSchema;
+      anyOf?: JsonSchema[];
       minLength?: number;
       pattern?: string;
       const?: string[];
@@ -300,6 +310,21 @@ export const schemaCompileFailure: LintOutput = {
     schemaPath: 'schemas/todo-table.schema.json',
   }],
 };
+
+// "Write tests" passes the first branch. The hidden hint still blocks rendering.
+export const unsupportedHiddenSchema: JsonSchema = {
+  type: 'object',
+  properties: {
+    title: {
+      anyOf: [{ type: 'string' }, { type: 'boolean', markdown: { type: 'hidden' } }],
+    },
+  },
+};
+
+export const renderFailure = {
+  exitCode: 2,
+  stderr: 'inputs/weekly.todo.json: schemas/todo.schema.json: hidden annotation at /properties/title/anyOf/1/markdown cannot be applied during rendering',
+} as const;
 ```
 
 ## Verification
@@ -316,5 +341,7 @@ export const schemaCompileFailure: LintOutput = {
 - A schema naming an unregistered external dialect, vocabulary, or resource fails locally without attempting network access. An ordinary Draft 2020-12 schema without rendering annotations still validates.
 - All five `markdown` variants render for opted-in notes according to their contracts. Unannotated notes retain existing output.
 - Malformed annotations fail rendering while leaving lint results unchanged. Boolean schemas validate normally and do not provide rendering annotations.
+- A `hidden` hint behind a same-resource reference, in a combinator, or in an unselected conditional branch fails rendering. A cycle in the schema does not hang the checker. A `markdown` value appearing only in instance data or a literal `const` or `enum` does not trigger the preflight.
+- Given two selected reports and one schema-driven render failure, generation exits 2, names the document, schema, and available pointer on stderr, and leaves both destinations untouched. An earlier manifest failure retains its existing exit status.
 - Equivalent documents render in the same documented order even when JSON or YAML object key order differs. A hidden value or descendant never appears in output, including through an ancestor list, paragraph, or code block.
 

@@ -72,6 +72,7 @@ export type JsonSchema =
       required?: string[];
       additionalProperties?: boolean;
       items?: JsonSchema;
+      anyOf?: JsonSchema[];
       minLength?: number;
       pattern?: string;
       const?: string[];
@@ -166,3 +167,18 @@ export const schemaCompileFailure: LintOutput = {
     schemaPath: 'schemas/todo-table.schema.json',
   }],
 };
+
+// "Write tests" passes the first branch. The hidden hint still blocks rendering.
+export const unsupportedHiddenSchema: JsonSchema = {
+  type: 'object',
+  properties: {
+    title: {
+      anyOf: [{ type: 'string' }, { type: 'boolean', markdown: { type: 'hidden' } }],
+    },
+  },
+};
+
+export const renderFailure = {
+  exitCode: 2,
+  stderr: 'inputs/weekly.todo.json: schemas/todo.schema.json: hidden annotation at /properties/title/anyOf/1/markdown cannot be applied during rendering',
+} as const;
