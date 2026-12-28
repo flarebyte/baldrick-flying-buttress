@@ -91,3 +91,7 @@ coverage/
 
 shared-script/
 /.gh-corkboard/
+
+# Python E2E caches
+__pycache__/
+.ruff_cache/

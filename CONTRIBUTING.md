@@ -1,6 +1,6 @@
 # Contributing
 
-Run these commands from the repository root. Use Go 1.23 or newer, Git, Bun, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The Bun E2E suite has no package dependencies.
+Run these commands from the repository root. Use Go 1.23 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
 
 ## Build and check
 
@@ -13,7 +13,7 @@ gh flarebyte e2e
 make release-check
 ```
 
-Use `gh flarebyte format` to format source and review the resulting diff. If the formatter selects an outdated local Biome under `node_modules/.bin`, update that installation or use a clean checkout. The E2E suite in `script/e2e` builds the checkout's CLI in a temporary directory. Run a focused Go check with `go test ./internal/cli -run TestContract`. Use `gh flarebyte cov` for package coverage and `make coverage-threshold` for the separate per-function gate.
+Use `gh flarebyte format` to format source and review the resulting diff. If the formatter selects an outdated local Biome under `node_modules/.bin`, update that installation or use a clean checkout. The E2E suite in `e2e` builds the checkout's CLI in a temporary directory. Run it directly with `python3 -B -m unittest discover -s e2e -v`. Run a focused Go check with `go test ./internal/cli -run TestContract`. Use `gh flarebyte cov` for package coverage and `make coverage-threshold` for the separate per-function gate.
 
 ## Check pull request readiness
 
@@ -24,8 +24,7 @@ config, and runs lint, Go and E2E tests, and the project-specific checks.
 ## Sync shared files from Reserve
 
 [`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the two Go metadata pipelines
-from Baldrick Reserve. The TypeScript metadata pipeline is maintained in this
-repository because Flyb's Bun suite lives under `script/e2e`.
+and the Python test metadata pipeline from Baldrick Reserve.
 
 ```sh
 gh arrow sync check
@@ -46,7 +45,7 @@ go build -o .e2e-bin/flyb ./cmd/flyb
 PATH="$PWD/.e2e-bin:$PATH" gh flarebyte doc
 ```
 
-Run `gh flarebyte meta` after changing Go source, Go tests, or the Bun E2E suite. It requires Thoth and npm's `npx`. Review changes under `thoth-meta` and check the pipeline summary for errors.
+Run `gh flarebyte meta` after changing Go source, Go tests, or the Python E2E suite. It requires Thoth and npm's `npx`. Review changes under `thoth-meta` and check the pipeline summary for errors.
 
 ## Prepare a release
 

@@ -105,8 +105,8 @@ build: {
 }
 
 e2e: {
-  runtime: "bun"
-  root:    "script/e2e"
+  runtime: "python3"
+  root:    "e2e"
 }
 
 release: {
