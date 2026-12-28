@@ -15,6 +15,27 @@ make release-check
 
 Use `gh flarebyte format` to format source and review the resulting diff. If the formatter selects an outdated local Biome under `node_modules/.bin`, update that installation or use a clean checkout. The E2E suite in `script/e2e` builds the checkout's CLI in a temporary directory. Run a focused Go check with `go test ./internal/cli -run TestContract`. Use `gh flarebyte cov` for package coverage and `make coverage-threshold` for the separate per-function gate.
 
+## Check pull request readiness
+
+Run `./ready.sh` with GitHub CLI and the `gh-arrow` and `gh-flarebyte`
+extensions installed. It checks Reserve drift, validates the Flarebyte
+config, and runs lint, Go and E2E tests, and the project-specific checks.
+
+## Sync shared files from Reserve
+
+[`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the two Go metadata pipelines
+from Baldrick Reserve. The TypeScript metadata pipeline is maintained in this
+repository because Flyb's Bun suite lives under `script/e2e`.
+
+```sh
+gh arrow sync check
+gh arrow sync diff
+gh arrow sync
+```
+
+Run `gh arrow sync diff` to inspect drift before applying it. After applying
+a pipeline update, run `gh flarebyte meta` and review the metadata diff.
+
 ## Refresh design docs and metadata
 
 Edit the design model under `doc/design-meta`. To regenerate the reports with the checkout's Flyb binary, run:
