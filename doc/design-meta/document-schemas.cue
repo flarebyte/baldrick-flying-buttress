@@ -7,7 +7,7 @@ package flyb
     markdown: """
       Use JSON Schema Draft 2020-12 to validate JSON, YAML, and CSV documents referenced by a Flyb manifest. The manifest selects a schema by filename suffix. A separate Markdown rendering option uses presentation hints from that schema.
 
-      A project maintainer can run lint before generating reports or in CI. A report author can use the same schema to specify field labels, column labels, and display order.
+      A project maintainer can run lint before generating reports or in CI. A report author can use the same schema to select Markdown headings, paragraphs, code blocks, and lists, and to hide values.
       """
     labels: ["design", "document-schema"]
   },
@@ -33,7 +33,21 @@ package flyb
       - YAML accepts one UTF-8, JSON-compatible YAML document. Preserve scalar types and reject duplicate or non-string mapping keys, aliases, merge keys, custom tags, and extra documents. Preserve source locations where the YAML parser provides them.
       - CSV projects to an object with `columns` in header order and `rows` in source order. Each row is an object keyed by the headers. Cells remain strings, including empty strings, leading zeros, and quoted whitespace. Reject missing, empty, or duplicate headers, malformed quoting, and rows of the wrong width. Keep header and cell positions for diagnostics. A header-only file projects to an empty `rows` array.
 
-      Use `github.com/santhosh-tekuri/jsonschema/v6` to compile and validate schemas. Default to Draft 2020-12 and reject declarations for other drafts in the first release. Allow same-resource fragment references such as `#/$defs/todo`. Reject other references, including relative references to another file and remote references. The compiler must use a loader that cannot fetch resources from disk or the network beyond the explicitly loaded schema. Compile once per distinct resolved schema path per invocation.
+      Use `github.com/santhosh-tekuri/jsonschema/v6` to compile and validate schemas. Default to Draft 2020-12 and reject declarations for other drafts in the first release. Allow same-resource fragment references such as `#/$defs/todo`. Reject other references, including relative references to another file and remote references. Compile once per distinct resolved schema path per invocation. Use the bundled-resource policy below.
+      """
+    labels: ["design", "document-schema"]
+  },
+  {
+    name: "document-schema.resources"
+    title: "Register the rendering vocabulary and meta-schema locally"
+    markdown: """
+      In v1, bundle the rendering vocabulary and its `markdown` extension meta-schema with the Flyb binary. Use the validator’s bundled Draft 2020-12 dialect and standard vocabulary resources. Resource URIs identify registered resources, including when the URI has an HTTPS form. The compiler never issues network requests, looks for a previously downloaded cache entry, or opens an undeclared external resource. An unknown dialect, vocabulary, or external resource fails resolution locally.
+
+      Compile input document schemas under the standard Draft 2020-12 validation dialect. A schema can use the standard `$schema` identifier or omit it. Instance validation ignores `markdown` and lint does not enable the rendering vocabulary.
+
+      On the first use of schema-driven rendering, bootstrap the extension meta-schema with `jsonschema/v6`. Create a local compiler with `UseLoader` set to reject unregistered resources. Use `AddResource` to load the embedded meta-schema, then compile it against the bundled standard dialect. Register the compiled meta-schema with the Markdown vocabulary using `RegisterVocabulary` in the rendering compiler before compiling consumer resources for rendering. Compile the extension meta-schema once per invocation. Apply it separately to supported schema nodes of opted-in notes. Malformed annotations fail this rendering check without changing standard schema compilation or lint outcomes. Failure to compile the built-in extension meta-schema is a runtime error in the rendering invocation.
+
+      The v1 registry contains only resources bundled with the program and document schemas explicitly read through the manifest-relative bindings. The approved standard dialect resources are available internally for meta-schema validation. Loading an application schema does not authorize it to load other files or network resources. Public identifiers for the rendering vocabulary and meta-schema are an implementation decision.
       """
     labels: ["design", "document-schema"]
   },
@@ -77,6 +91,8 @@ package flyb
       - A manifest can validate JSON, YAML, and CSV examples and report errors for invalid input in each format. CSV retains a cell such as `001` as a string.
       - Lint validates referenced note inputs once each and ignores unreferenced files and report output destinations. Multiple independent failures produce stable ordered diagnostics and exit 1.
       - Relative schema paths resolve the same way regardless of the working directory. Absolute or escaping paths and non-fragment schema references fail without network access.
+      - With networking disabled and no schema cache, a fresh Flyb process lints standard Draft 2020-12 inputs and renders an opted-in note using the bundled vocabulary and locally compiled meta-schema.
+      - A schema naming an unregistered external dialect, vocabulary, or resource fails locally without attempting network access. An ordinary Draft 2020-12 schema without rendering annotations still validates.
       - All five `markdown` variants render for opted-in notes according to their contracts. Unannotated notes retain existing output.
       - Malformed annotations fail rendering while leaving lint results unchanged. Boolean schemas validate normally and do not provide rendering annotations.
       - Equivalent documents render in the same documented order even when JSON or YAML object key order differs. A hidden value or descendant never appears in output, including through an ancestor list, paragraph, or code block.

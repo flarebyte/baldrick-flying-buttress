@@ -82,6 +82,7 @@ reports: [
           {title: "Bindings", notes: ["document-schema.bindings", "document-schema.example.manifest"]},
           {title: "Document projection and validation", notes: ["document-schema.transform"]},
           {title: "Lint contract", notes: ["document-schema.lint", "document-schema.example.commands"]},
+          {title: "Resource registration", notes: ["document-schema.resources"]},
         ]
       },
       {

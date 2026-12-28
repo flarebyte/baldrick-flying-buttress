@@ -57,7 +57,7 @@ export const markdownKeywordSchema = {
   unevaluatedProperties: false,
 } as const;
 
-// Validate each supported schema node, never its instance data.
+// Bundle this meta-schema locally and validate supported schema nodes only during opted-in rendering.
 export const markdownExtensionSchema = {
   type: ['object', 'boolean'],
   properties: { markdown: markdownKeywordSchema },
