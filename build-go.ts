@@ -6,14 +6,6 @@ import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
-async function readFileSafe(p: string): Promise<string> {
-  try {
-    return await fs.readFile(p, 'utf8');
-  } catch {
-    return '';
-  }
-}
-
 async function ensureDir(p: string): Promise<void> {
   await fs.mkdir(p, { recursive: true });
 }
@@ -27,34 +19,32 @@ function ensureGoEnv(baseEnv: Record<string, string>, cwd: string) {
   }
 }
 
-export async function readVersionFromProjectYAML(
-  p = 'main.project.yaml',
-): Promise<string> {
-  const raw = await readFileSafe(p);
-  if (!raw) return '';
-  const lines = raw.split(/\r?\n/);
-  let inTags = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    if (!inTags) {
-      if (/^tags\s*:\s*$/.test(trimmed)) inTags = true;
-      continue;
-    }
-    if (/^\S/.test(line)) break; // next top-level key
-    const m = line.match(/^\s*version\s*:\s*(.+)\s*$/);
-    if (m) {
-      let v = m[1].trim();
-      if (
-        (v.startsWith('"') && v.endsWith('"')) ||
-        (v.startsWith("'") && v.endsWith("'"))
-      ) {
-        v = v.slice(1, -1);
-      }
-      return v;
-    }
+export async function readReleaseVersion(): Promise<string> {
+  const config = await fs.readFile('.gh-flarebyte.cue', 'utf8');
+  const release = config.match(/^release\s*:\s*\{([^}]*)\}/m)?.[1] ?? '';
+  const fields = [
+    ...release.matchAll(
+      /(?:^|,)[ \t]*(version|versionSource)[ \t]*:[ \t]*"([^"\r\n]*)"/gm,
+    ),
+  ];
+  if (fields.length !== 1 || !fields[0][2]) {
+    throw new Error(
+      'Set exactly one of release.version or release.versionSource in .gh-flarebyte.cue',
+    );
   }
-  return '';
+
+  const [, field, value] = fields[0];
+  let version = value;
+  if (field === 'versionSource') {
+    const source = await fs.readFile(value, 'utf8');
+    version =
+      source.match(/^\s*version\s*:\s*["']?([^\s"'#]+)["']?\s*(?:#.*)?$/m)?.[1] ?? '';
+  }
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+    const setting = field === 'version' ? 'release.version' : value;
+    throw new Error(`Expected a semantic version in ${setting}`);
+  }
+  return version;
 }
 
 async function runChecked(
@@ -105,7 +95,7 @@ async function sha256File(filePath: string): Promise<string> {
 
 export async function buildReleaseArtifacts(version: string, outputDir = 'build') {
   if (!version)
-    throw new Error('version not found in main.project.yaml (tags.version)');
+    throw new Error('A release version is required');
 
   const currentDirectory = process.cwd();
   const artifactName = 'baldrick-flying-buttress';
@@ -178,7 +168,7 @@ export async function buildReleaseArtifacts(version: string, outputDir = 'build'
 
 if (import.meta.main) {
   try {
-    await buildReleaseArtifacts((await readVersionFromProjectYAML()).trim());
+    await buildReleaseArtifacts(await readReleaseVersion());
   } catch (error) {
     console.error(error);
     process.exitCode = 1;

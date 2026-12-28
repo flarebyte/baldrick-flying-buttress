@@ -3,7 +3,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildReleaseArtifacts, readVersionFromProjectYAML } from './build-go';
+import { buildReleaseArtifacts, readReleaseVersion } from './build-go';
 
 async function runChecked(cmd: string[]) {
   const proc = Bun.spawn(cmd, { stdout: 'inherit', stderr: 'inherit' });
@@ -18,10 +18,7 @@ async function main() {
     throw new Error('Usage: bun run release-go.ts [--dry-run]');
   }
 
-  const version = (await readVersionFromProjectYAML()).trim();
-  if (!version) {
-    throw new Error('version not found in main.project.yaml (tags.version)');
-  }
+  const version = await readReleaseVersion();
   const tag = `v${version}`;
   if (dryRun) {
     console.log(

@@ -110,7 +110,7 @@ e2e: {
 }
 
 release: {
-  versionSource:    "main.project.yaml"
+  version:    "0.11.2"
   tagPrefix:        "v"
   notesMode:        "generate-notes"
   includeArtifacts: true

@@ -62,4 +62,6 @@ Run `gh flarebyte meta` after changing Go source, Go tests, or the Python E2E su
 
 Use `gh flarebyte build` for an ordinary distribution build. To verify the version-stamped release binaries and checksums locally, use `bun run build-go.ts` on an Apple Silicon Mac with Clang available. Verify the checksums from `build/` with `shasum -a 256 -c checksums.txt`.
 
-For an authorized release, update `tags.version` in `main.project.yaml` and run `bun run release-go.ts`. The script checks the version, runs lint, unit and E2E tests, and runs the contract, race, and performance checks. It builds once and publishes the resulting artifacts, including the macOS binary consumed by Homebrew. Use `bun run release-go.ts --dry-run` to review the release action locally.
+For an authorized release, update `release.version` in `.gh-flarebyte.cue` and run `bun run release-go.ts`. The script checks the version, runs lint, unit and E2E tests, and runs the contract, race, and performance checks. It builds once and publishes the resulting artifacts, including the macOS binary consumed by Homebrew. Use `bun run release-go.ts --dry-run` to review the release action locally.
+
+Existing checkouts can also set `release.versionSource` to a YAML project file that contains a `version` field. Set one version source in the release block.

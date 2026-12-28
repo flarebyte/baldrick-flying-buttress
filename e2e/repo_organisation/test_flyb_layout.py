@@ -29,7 +29,6 @@ class FlybLayoutTest(unittest.TestCase):
                 "mainPackage": "./cmd/flyb",
             },
             "e2e": {"runtime": "python3", "root": "e2e"},
-            "release": {"versionSource": "main.project.yaml"},
         }
         for section, expected in fields.items():
             with self.subTest(section=section):
@@ -39,8 +38,31 @@ class FlybLayoutTest(unittest.TestCase):
                     self.assertRegex(block[1], rf'\b{key}:\s*"{re.escape(value)}"')
 
         self.assertTrue((ROOT / "cmd/flyb/main.go").is_file())
-        project = (ROOT / "main.project.yaml").read_text(encoding="utf-8")
-        self.assertRegex(project, r"(?m)^\s+version:\s*\S+")
+        release = re.search(r"(?m)^release\s*:\s*\{([^}]*)\}", config)
+        self.assertIsNotNone(release, "Missing release in .gh-flarebyte.cue")
+        fields = re.findall(
+            r'(?:^|,)[ \t]*(version|versionSource)[ \t]*:[ \t]*"([^"\r\n]*)"',
+            release[1],
+            re.MULTILINE,
+        )
+        self.assertEqual(
+            len(fields),
+            1,
+            "Set exactly one of release.version and release.versionSource",
+        )
+        field, value = fields[0]
+        if field == "versionSource":
+            source = ROOT / value
+            self.assertTrue(
+                source.is_file(), f"Missing release.versionSource file: {value}"
+            )
+            project = source.read_text(encoding="utf-8")
+            match = re.search(r"""(?m)^\s*version\s*:\s*["']?([^\s"'#]+)""", project)
+            self.assertIsNotNone(match, f"Set a version in {value}")
+            value = match[1]
+        self.assertRegex(
+            value, r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
+        )
 
     def test_metadata_matches_source_and_test_paths(self):
         result = subprocess.run(
