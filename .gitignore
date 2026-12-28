@@ -90,3 +90,4 @@ tmp/
 coverage/
 
 shared-script/
+/.gh-corkboard/
