@@ -53,11 +53,19 @@ package flyb
     name: "document-schema.render"
     title: "Render with optional schema annotations"
     markdown: """
-      Add a root `x-flyb-render` annotation to the JSON Schema. A file-backed note opts in using `arguments: ["render-document=schema"]`. Notes without this argument retain the current rendering. Lint ignores the presentation annotation and still rejects malformed JSON or an invalid JSON Schema during schema compilation. Flyb interprets the annotation separately when generating Markdown for an opted-in note.
+      An object-valued JSON Schema node can use the custom `markdown` keyword to describe how the corresponding instance value appears in Markdown. Boolean schema nodes carry no annotation. A file-backed note opts in using `arguments: ["render-document=schema"]`. Notes without this argument retain their current rendering.
 
-      Support two presentation modes. `fields` renders ordered labeled values selected by JSON Pointers relative to the projected document. `table` selects an array with `rowsPath` and renders an ordered set of labeled columns using pointers relative to each row. The CSV form uses `/rows`. Omit absent fields in fields mode. Render absent cells as empty table cells. Render scalar values as text and structured values as compact JSON with deterministic object key ordering. Use Markdown escaping for labels and values. Display order follows the declared hints and the projected row order.
+      The keyword value is an object with a required `type`. Its five variants are `heading` with a required integer `level` from 1 through 6, `code` with an optional nonempty string `language`, `paragraph`, `bullet-list`, and `hidden`. The last three take only `type`. The keyword schema uses `oneOf` and `unevaluatedProperties: false`, as shown in the typed example. Apply the extension meta-schema to each supported schema node. A property named `markdown` in an instance remains ordinary document data.
 
-      An opted-in note with no matching schema or annotation, malformed hints, an invalid projected document, or a table pointer that does not resolve to an array produces a rendering diagnostic. Rendering hints cannot run code, evaluate templates, fetch resources, or change the document projection.
+      **Proposed v1 rendering behavior**
+
+      - `heading` renders a nonempty single-line string as a Markdown heading at the specified level. `paragraph` renders a scalar as escaped plain text. `code` renders a string in a fenced block, with a fence longer than any run of backticks in the string. Use the optional language as the info string when it is a safe language token made of ASCII letters, digits, underscores, plus signs, or hyphens. Otherwise omit the info string.
+      - `bullet-list` renders an array of scalars as escaped Markdown list items in source order. Strings render as text, and numbers, booleans, and null use JSON spelling. Normalize line breaks in a scalar list item to spaces so each value occupies one list item.
+      - `hidden` emits nothing for the value or any descendant. Headings, paragraphs, and code blocks consume only scalar values and never serialize objects or arrays. A bullet list cannot enclose annotated item schemas, so list output cannot bypass an item-level `hidden` hint.
+
+      Start at the root schema and follow literal `properties` and array `prefixItems` and `items` nodes. Unannotated containers pass through to these children, and unannotated leaves emit nothing. Visit present object properties in lexical key order and array elements by index. A prefix schema covers its index and `items` covers the remaining elements. Join emitted blocks with a blank line. Absent optional values produce no block. A renderer does not choose branches or follow references for annotations under `$ref`, `$dynamicRef`, `allOf`, `oneOf`, `anyOf`, conditionals, or pattern properties in v1. Place a `hidden` hint directly on a supported node to suppress its value. JSON Schema validation still follows its applicable keywords.
+
+      Lint ignores presentation annotations and still rejects malformed JSON or invalid JSON Schema during compilation. The renderer checks the keyword shape at supported schema locations, then validates the complete projected document and renders it. A missing schema, absence of supported annotations, malformed annotation, or a value incompatible with its rendering mode produces a rendering diagnostic for that note. A diagnostic can identify the offending schema or instance location. A correctly annotated schema can render no blocks, for example when all values are hidden. Rendering cannot execute code, evaluate templates, fetch resources, or change the document projection.
       """
     labels: ["design", "document-schema"]
   },
@@ -69,7 +77,9 @@ package flyb
       - A manifest can validate JSON, YAML, and CSV examples and report errors for invalid input in each format. CSV retains a cell such as `001` as a string.
       - Lint validates referenced note inputs once each and ignores unreferenced files and report output destinations. Multiple independent failures produce stable ordered diagnostics and exit 1.
       - Relative schema paths resolve the same way regardless of the working directory. Absolute or escaping paths and non-fragment schema references fail without network access.
-      - Annotations change Markdown for opted-in notes only. Changing labels or column ordering does not change lint outcomes.
+      - All five `markdown` variants render for opted-in notes according to their contracts. Unannotated notes retain existing output.
+      - Malformed annotations fail rendering while leaving lint results unchanged. Boolean schemas validate normally and do not provide rendering annotations.
+      - Equivalent documents render in the same documented order even when JSON or YAML object key order differs. A hidden value or descendant never appears in output, including through an ancestor list, paragraph, or code block.
       """
     labels: ["design", "document-schema"]
   },
@@ -83,6 +93,12 @@ package flyb
     name: "document-schema.example.payloads"
     title: "Typed schema, projection, and lint examples"
     filepath: "examples/document-schema.ts"
+    labels: ["design", "document-schema"]
+  },
+  {
+    name: "document-schema.example.rendered"
+    title: "Expected Markdown for the JSON or YAML todo"
+    filepath: "examples/document-schema-rendered.md"
     labels: ["design", "document-schema"]
   },
   {

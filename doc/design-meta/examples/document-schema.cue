@@ -8,7 +8,7 @@ schemasByExtension: {
 }
 
 notes: [
-    {name: "todo.weekly", title: "Weekly todo", filepath: "inputs/weekly.todo.json"},
+    {name: "todo.weekly", title: "Weekly todo", filepath: "inputs/weekly.todo.json", arguments: ["render-document=schema"]},
     {name: "todo.inbox", title: "Inbox todo", filepath: "inputs/inbox.todo.yaml"},
     {
         name: "todo.backlog"

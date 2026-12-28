@@ -89,6 +89,7 @@ reports: [
         sections: [
           {title: "Presentation hints", notes: ["document-schema.render"]},
           {title: "Typed examples", notes: ["document-schema.example.payloads"]},
+          {title: "Rendered example", notes: ["document-schema.example.rendered"]},
         ]
       },
       {
