@@ -12,16 +12,16 @@ from . import ROOT
 
 
 class GitHubWorkflowsTest(unittest.TestCase):
-    def test_pull_request_workflow_provides_the_required_ci_check(self):
+    def test_pull_request_and_main_push_workflow_provides_the_required_ci_check(self):
         path = ROOT / ".github/workflows/ci.yml"
         self.assertTrue(
-            path.is_file(), "Add the PR workflow at .github/workflows/ci.yml."
+            path.is_file(), "Add the PR and main-push workflow at .github/workflows/ci.yml."
         )
         workflow = path.read_text(encoding="utf-8")
         trigger = re.search(
             r"""(?ms)^(?:on|'on'|"on"):(.*?)(?=^\S[^\n]*:|\Z)""", workflow
         )
-        self.assertIsNotNone(trigger, "Declare PR triggers under on: in ci.yml.")
+        self.assertIsNotNone(trigger, "Declare CI triggers under on: in ci.yml.")
 
         events = re.sub(r"(?m)#.*$", "", trigger[1])
         inline, _, block = events.partition("\n")
@@ -31,6 +31,13 @@ class GitHubWorkflowsTest(unittest.TestCase):
             rf"(?m)^(?:-\s+)?{event}\s*(?::|$)", textwrap.dedent(block)
         )
         self.assertTrue(inline_pr or block_pr, "Run ci.yml on pull_request.")
+        self.assertRegex(trigger[1], r"(?m)^\s+push:\s*$", "Run CI after pushes to main.")
+        self.assertRegex(trigger[1], r"(?m)^\s+branches:\s*\[\"main\"\]$")
+        self.assertIn("gh flarebyte lint", workflow)
+        self.assertRegex(workflow, r"ruff==[0-9]+\.[0-9]+\.[0-9]+")
+        self.assertIn("go vet ./...", workflow)
+        self.assertIn("go test -race ./...", workflow)
+        self.assertIn("gh flarebyte e2e", workflow)
 
         jobs = re.search(r"(?ms)^jobs:[ \t]*\n(.*?)(?=^\S[^\n]*:|\Z)", workflow)
         self.assertIsNotNone(jobs, "Define the required check in a workflow job.")
@@ -58,7 +65,7 @@ class GitHubWorkflowsTest(unittest.TestCase):
                 "are cross-compiled with CGO_ENABLED=0, avoiding scarce macOS VMs.",
             )
 
-    def test_manual_release_uses_python_without_dispatch_inputs(self):
+    def test_manual_release_only_runs_unit_tests_and_builds(self):
         path = ROOT / ".github/workflows/release.yml"
         self.assertTrue(path.is_file(), "Add .github/workflows/release.yml.")
         workflow = path.read_text(encoding="utf-8")
@@ -68,13 +75,20 @@ class GitHubWorkflowsTest(unittest.TestCase):
             "The release should start from the Actions button.",
         )
         self.assertNotRegex(workflow, r"(?m)^\s+inputs:")
+        self.assertIn("DEFAULT_BRANCH", workflow)
         self.assertIn("python3 release.py", workflow)
+        self.assertNotIn("ruff==", workflow)
+        self.assertNotIn("golangci-lint-action", workflow)
         release_script = (ROOT / "release.py").read_text(encoding="utf-8")
-        self.assertNotIn(
-            "[\"gh\", \"flarebyte\", \"version\"]",
-            release_script,
-            "gh flarebyte version compares against main and must not gate a release from main.",
-        )
+        self.assertIn('["gh", "flarebyte", "test"]', release_script)
+        self.assertIn("--check-only", release_script)
+        for extra_check in (
+            '["gh", "flarebyte", "lint"]',
+            '["gh", "flarebyte", "e2e"]',
+            '["make", "release-check"]',
+        ):
+            with self.subTest(extra_check=extra_check):
+                self.assertNotIn(extra_check, release_script)
         self.assertNotRegex(workflow, r"oven-sh/setup-bun|bun run")
 
         for action in ("actions/checkout", "actions/setup-go", "actions/setup-python"):
@@ -86,14 +100,20 @@ class GitHubWorkflowsTest(unittest.TestCase):
                     f"Use the Node 24 compatible major release of {action}.",
                 )
 
-    def test_release_workflow_pins_latest_stable_gh_flarebyte(self):
-        path = ROOT / ".github/workflows/release.yml"
-        workflow = path.read_text(encoding="utf-8")
-        pin = re.search(
-            r"gh extension install flarebyte/gh-flarebyte --pin (v[0-9]+\.[0-9]+\.[0-9]+)",
-            workflow,
-        )
-        self.assertIsNotNone(pin, "Pin a released gh-flarebyte version in release.yml.")
+    def test_go_flarebyte_workflows_pin_latest_stable_extension(self):
+        paths = [
+            ROOT / ".github/workflows/ci.yml",
+            ROOT / ".github/workflows/release.yml",
+        ]
+        pins = {}
+        for path in paths:
+            workflow = path.read_text(encoding="utf-8")
+            pin = re.search(
+                r"gh extension install flarebyte/gh-flarebyte --pin (v[0-9]+\.[0-9]+\.[0-9]+)",
+                workflow,
+            )
+            self.assertIsNotNone(pin, f"Pin gh-flarebyte in {path.name}.")
+            pins[path.name] = pin[1]
 
         request = Request(
             "https://api.github.com/repos/flarebyte/gh-flarebyte/releases/latest",
@@ -110,8 +130,10 @@ class GitHubWorkflowsTest(unittest.TestCase):
                 latest = json.load(response).get("tag_name")
         except (OSError, ValueError) as error:
             self.fail(f"Could not check the latest gh-flarebyte release: {error}")
-        self.assertEqual(
-            pin[1],
-            latest,
-            "Update the release workflow pin to the latest stable gh-flarebyte release.",
-        )
+        for path, pin in pins.items():
+            with self.subTest(workflow=path):
+                self.assertEqual(
+                    pin,
+                    latest,
+                    f"Update {path} to the latest stable gh-flarebyte release.",
+                )

@@ -5,6 +5,7 @@ package documents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -21,7 +22,7 @@ func ReadSchema(ctx context.Context, manifestDir, relativePath string) ([]byte, 
 	return ReadConfined(ctx, manifestDir, relativePath, safety.MaxSchemaFileBytes)
 }
 
-func ReadConfined(ctx context.Context, rootDir, relativePath string, maxBytes int64) ([]byte, error) {
+func ReadConfined(ctx context.Context, rootDir, relativePath string, maxBytes int64) (data []byte, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -36,12 +37,22 @@ func ReadConfined(ctx context.Context, rootDir, relativePath string, maxBytes in
 	if err != nil {
 		return nil, fmt.Errorf("open manifest root: %w", err)
 	}
-	defer root.Close()
+	defer func() {
+		if closeErr := root.Close(); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("close manifest root: %w", closeErr))
+			data = nil
+		}
+	}()
 	file, err := root.Open(filepath.FromSlash(clean))
 	if err != nil {
 		return nil, fmt.Errorf("open manifest-relative file %s: %w", clean, err)
 	}
-	defer file.Close()
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("close manifest-relative file %s: %w", clean, closeErr))
+			data = nil
+		}
+	}()
 
 	info, err := file.Stat()
 	if err != nil {
@@ -54,7 +65,7 @@ func ReadConfined(ctx context.Context, rootDir, relativePath string, maxBytes in
 		return nil, fmt.Errorf("manifest-relative file %s exceeds %d bytes", clean, maxBytes)
 	}
 
-	data := make([]byte, 0, min(info.Size(), maxBytes))
+	data = make([]byte, 0, min(info.Size(), maxBytes))
 	buffer := make([]byte, 32*1024)
 	for {
 		if err := ctx.Err(); err != nil {
