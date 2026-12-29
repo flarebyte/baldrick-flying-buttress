@@ -70,6 +70,11 @@ class GitHubWorkflowsTest(unittest.TestCase):
         self.assertNotRegex(workflow, r"(?m)^\s+inputs:")
         self.assertIn("python3 release.py", workflow)
         self.assertNotRegex(workflow, r"oven-sh/setup-bun|bun run")
+        self.assertIn(
+            "fetch-depth: 0",
+            workflow,
+            "Fetch the default branch ref so gh flarebyte version can compare against main.",
+        )
 
         for action in ("actions/checkout", "actions/setup-go", "actions/setup-python"):
             with self.subTest(action=action):
