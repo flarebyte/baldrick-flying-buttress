@@ -3,7 +3,7 @@
 See the [README](README.md) for installation and CLI usage. The generated
 [flow design](doc/design/FLOW_DESIGN.md) traces the validation and reporting paths.
 
-Run these commands from the repository root. Use Go 1.23 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
+Run these commands from the repository root. Use Go 1.24 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
 
 ## Build and check
 

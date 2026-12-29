@@ -1,0 +1,16 @@
+locator: internal/documents/schema.go
+meta:
+  function_list:
+    - CompileSchema
+    - InstancePointer
+    - localSchemaURI
+    - rejectUnsupportedDrafts
+  import_files_list:
+    - crypto/sha256
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/safety
+    - github.com/santhosh-tekuri/jsonschema/v6
+    - strings
+  language: go
+  method_list:
+    - rejectSchemaResourceLoaderLoad

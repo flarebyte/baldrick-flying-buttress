@@ -1,0 +1,15 @@
+locator: internal/cli/lint_documents.go
+meta:
+  function_list:
+    - newLintDocumentsCmd
+    - runLintDocuments
+  import_files_list:
+    - context
+    - encoding/json
+    - errors
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/documents
+    - github.com/flarebyte/baldrick-flying-buttress/internal/outcome
+    - github.com/spf13/cobra
+    - io
+  language: go

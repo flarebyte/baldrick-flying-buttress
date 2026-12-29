@@ -1,0 +1,36 @@
+locator: internal/documents/render.go
+meta:
+  function_list:
+    - NewRenderSession
+    - bulletItemSchemas
+    - escapeMarkdownText
+    - indexSchemas
+    - isHiddenAnnotation
+    - localMarkdownMetaSchemas
+    - longestBacktickRun
+    - markdownScalar
+    - mustInt
+    - preflightHiddenAnnotations
+    - renderDocumentError
+    - renderLiteralValue
+    - resolveLocalSchemaRef
+    - safeMarkdownLanguage
+    - traversableSchemaChildren
+    - validateLiteralAnnotations
+  import_files_list:
+    - context
+    - embed
+    - encoding/json
+    - errors
+    - fmt
+    - github.com/santhosh-tekuri/jsonschema/v6
+    - io/fs
+    - net/url
+    - sort
+    - strconv
+    - strings
+    - sync
+  language: go
+  method_list:
+    - renderSessionRender
+    - renderSessionschema

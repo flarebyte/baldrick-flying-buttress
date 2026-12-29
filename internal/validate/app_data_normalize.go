@@ -63,6 +63,7 @@ func normalizeValidatedApp(raw domain.RawApp, registry domain.ArgumentRegistry, 
 	return domain.ValidatedApp{
 		Name:                 raw.Name,
 		ConfigDir:            configDir,
+		SchemasByExtension:   raw.SchemasByExtension,
 		Modules:              raw.Modules,
 		Reports:              ordering.Reports(reports),
 		MarkdownReports:      normalizeMarkdownReports(raw),

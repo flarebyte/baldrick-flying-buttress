@@ -63,6 +63,9 @@ func Project(filename string, data []byte) (ProjectedDocument, error) {
 }
 
 func parseJSON(data []byte) (any, error) {
+	if !utf8.Valid(data) {
+		return nil, &ParseError{Message: "JSON input is not valid UTF-8"}
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	value, err := readJSONValue(decoder, "")
@@ -170,7 +173,7 @@ func projectYAMLNode(node *yaml.Node, pointer string, locations map[string]Sourc
 				return nil, yamlParseError(fmt.Errorf("mapping keys must be strings"), pointer, keyNode.Line, keyNode.Column)
 			}
 			key := keyNode.Value
-			if key == "<<" || keyNode.Tag == "!!merge" {
+			if keyNode.Tag == "!!merge" {
 				return nil, yamlParseError(fmt.Errorf("merge keys are not supported"), pointer, keyNode.Line, keyNode.Column)
 			}
 			childPointer := pointer + "/" + escapePointerToken(key)

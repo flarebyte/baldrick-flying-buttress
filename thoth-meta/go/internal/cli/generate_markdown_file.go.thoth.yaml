@@ -5,6 +5,7 @@ meta:
     - codeLanguage
     - escapeMarkdownCells
     - escapeMarkdownTableCell
+    - hasSchemaRenderArgument
     - isCodeExt
     - isCodeFile
     - isMediaExt
@@ -15,6 +16,7 @@ meta:
     - renderFileCode
     - renderFileMedia
     - renderNoteBody
+    - renderNoteBodyWithDocuments
     - renderRawCSV
     - resolveNoteArgs
     - sortCSVFilters
@@ -25,6 +27,7 @@ meta:
     - context
     - encoding/csv
     - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/documents
     - github.com/flarebyte/baldrick-flying-buttress/internal/domain
     - github.com/flarebyte/baldrick-flying-buttress/internal/ordering
     - github.com/flarebyte/baldrick-flying-buttress/internal/safety

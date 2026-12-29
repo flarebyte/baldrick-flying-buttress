@@ -4,6 +4,7 @@ meta:
   function_list:
     - escapeMarkdownCell
     - renderMarkdownReport
+    - renderMarkdownReportWithDocuments
     - renderNoteLabels
     - resolveShowLabels
     - writeMarkdownHeading
@@ -12,6 +13,7 @@ meta:
     - context
     - errors
     - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/documents
     - github.com/flarebyte/baldrick-flying-buttress/internal/domain
     - github.com/flarebyte/baldrick-flying-buttress/internal/graph
     - github.com/flarebyte/baldrick-flying-buttress/internal/ordering

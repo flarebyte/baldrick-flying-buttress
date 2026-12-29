@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/flarebyte/baldrick-flying-buttress/internal/documents"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/ordering"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/safety"
@@ -20,9 +21,10 @@ import (
 )
 
 type noteArgs struct {
-	formatCSV string
-	includes  []csvFilter
-	excludes  []csvFilter
+	formatCSV      string
+	renderDocument string
+	includes       []csvFilter
+	excludes       []csvFilter
 }
 
 type csvFilter struct {
@@ -31,15 +33,28 @@ type csvFilter struct {
 }
 
 func renderNoteBody(ctx context.Context, note domain.Note, configDir string) (string, error) {
+	return renderNoteBodyWithDocuments(ctx, note, configDir, nil)
+}
+
+func renderNoteBodyWithDocuments(ctx context.Context, note domain.Note, configDir string, documentRenderer *documents.RenderSession) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(note.Filepath) == "" {
+		if hasSchemaRenderArgument(note) {
+			return "", fmt.Errorf("render-document=schema requires a file-backed note")
+		}
 		return note.Markdown, nil
 	}
 	args, err := resolveNoteArgs(note)
 	if err != nil {
 		return "", err
+	}
+	if args.renderDocument == "schema" {
+		if documentRenderer == nil {
+			return "", fmt.Errorf("schema document renderer is unavailable")
+		}
+		return documentRenderer.Render(ctx, note.Filepath)
 	}
 	fullPath := filepath.Join(configDir, note.Filepath)
 	data, err := os.ReadFile(fullPath)
@@ -72,6 +87,8 @@ func resolveNoteArgs(note domain.Note) (noteArgs, error) {
 		switch key {
 		case "format-csv":
 			resolved.formatCSV = value
+		case "render-document":
+			resolved.renderDocument = value
 		case "csv-include":
 			filter, err := parseCSVFilter(value)
 			if err != nil {
@@ -89,6 +106,16 @@ func resolveNoteArgs(note domain.Note) (noteArgs, error) {
 	resolved.includes = sortCSVFilters(resolved.includes)
 	resolved.excludes = sortCSVFilters(resolved.excludes)
 	return resolved, nil
+}
+
+func hasSchemaRenderArgument(note domain.Note) bool {
+	for _, arg := range splitArgLines(note.ArgumentsCSV) {
+		key, value, ok := textutil.ParseKeyValue(arg)
+		if ok && key == "render-document" && value == "schema" {
+			return true
+		}
+	}
+	return false
 }
 
 func parseCSVFilter(value string) (csvFilter, error) {
