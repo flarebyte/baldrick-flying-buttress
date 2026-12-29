@@ -137,12 +137,9 @@ export async function buildReleaseArtifacts(version: string, outputDir = 'build'
     env.GOOS = p.os;
     env.GOARCH = p.arch;
     if (p.os === 'darwin') {
-      const macArch = p.arch === 'amd64' ? 'x86_64' : 'arm64';
-      env.CGO_ENABLED = '1';
-      env.CC = 'clang';
-      env.CGO_CFLAGS = `-arch ${macArch}`;
-      env.CGO_LDFLAGS = `-arch ${macArch}`;
-      env.MACOSX_DEPLOYMENT_TARGET = env.MACOSX_DEPLOYMENT_TARGET || '11.0';
+      // Cross-compile the macOS CLI with the Go toolchain alone. This keeps
+      // release builds independent of an Apple SDK and a macOS runner.
+      env.CGO_ENABLED = '0';
     }
 
     const out = path.join(outputDir, `${artifactName}-${p.os}-${p.arch}`);
