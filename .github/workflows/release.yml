@@ -35,7 +35,7 @@ jobs:
       - name: Install gh-flarebyte
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh extension install flarebyte/gh-flarebyte --pin v0.24.0
+        run: gh extension install flarebyte/gh-flarebyte --pin v0.38.0
       - name: Verify and publish release
         env:
           GH_TOKEN: ${{ github.token }}
