@@ -1,0 +1,16 @@
+locator: e2e/test_flyb_documents.py
+meta:
+  class_list:
+    - FlybDocuments
+  function_list: []
+  import_files_list:
+    - flyb_e2e_support
+    - json
+    - tempfile
+  language: python
+  method_list:
+    - FlybDocuments.test_lint_documents_includes_notes_not_referenced_by_reports
+    - FlybDocuments.test_lint_documents_projects_json_yaml_and_csv_from_manifest_root
+  testcase_titles_list:
+    - FlybDocuments.test_lint_documents_includes_notes_not_referenced_by_reports
+    - FlybDocuments.test_lint_documents_projects_json_yaml_and_csv_from_manifest_root

@@ -1,0 +1,15 @@
+locator: e2e/test_flyb_schema_rendering.py
+meta:
+  class_list:
+    - FlybSchemaRendering
+  function_list: []
+  import_files_list:
+    - flyb_e2e_support
+    - json
+  language: python
+  method_list:
+    - FlybSchemaRendering.test_schema_annotations_render_and_hidden_values_do_not_leak
+    - FlybSchemaRendering.test_unsupported_hidden_annotation_leaves_all_outputs_unchanged
+  testcase_titles_list:
+    - FlybSchemaRendering.test_schema_annotations_render_and_hidden_values_do_not_leak
+    - FlybSchemaRendering.test_unsupported_hidden_annotation_leaves_all_outputs_unchanged

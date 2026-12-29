@@ -1,0 +1,30 @@
+locator: e2e/test_flyb_cli.py
+meta:
+  class_list:
+    - FlybCli
+  function_list: []
+  import_files_list:
+    - flyb_e2e_support
+  language: python
+  method_list:
+    - FlybCli.test_cli_outputs_are_deterministic_across_runs
+    - FlybCli.test_directory_config_matches_equivalent_flyb_manifest
+    - FlybCli.test_generate_json_stdout_matches_golden
+    - FlybCli.test_lint_names_stdout_matches_golden
+    - FlybCli.test_lint_orphans_stdout_matches_golden
+    - FlybCli.test_list_names_stdout_matches_golden
+    - FlybCli.test_list_reports_stdout_matches_golden
+    - FlybCli.test_validate_cue_stdout_matches_golden
+    - FlybCli.test_validate_json_stdout_matches_golden
+    - FlybCli.test_validate_oversized_config_fails_deterministically
+  testcase_titles_list:
+    - FlybCli.test_cli_outputs_are_deterministic_across_runs
+    - FlybCli.test_directory_config_matches_equivalent_flyb_manifest
+    - FlybCli.test_generate_json_stdout_matches_golden
+    - FlybCli.test_lint_names_stdout_matches_golden
+    - FlybCli.test_lint_orphans_stdout_matches_golden
+    - FlybCli.test_list_names_stdout_matches_golden
+    - FlybCli.test_list_reports_stdout_matches_golden
+    - FlybCli.test_validate_cue_stdout_matches_golden
+    - FlybCli.test_validate_json_stdout_matches_golden
+    - FlybCli.test_validate_oversized_config_fails_deterministically
