@@ -69,6 +69,8 @@ PATH="$PWD/.e2e-bin:$PATH" gh flarebyte doc
 
 Run `gh flarebyte meta` after changing Go source, Go tests, or the Python E2E suite. It requires Thoth and npm's `npx`. Review changes under `thoth-meta` and check the pipeline summary for errors.
 
+Flyb E2E coverage is split by command area across `e2e/test_flyb_*.py`; shared subprocess and fixture helpers live in `e2e/flyb_e2e_support.py`.
+
 ## Prepare a release
 
 Use `gh flarebyte build` for an ordinary distribution build. To verify the version-stamped release binaries and checksums locally, use `bun run build-go.ts` on an Apple Silicon Mac with Clang available. Verify the checksums from `build/` with `shasum -a 256 -c checksums.txt`.

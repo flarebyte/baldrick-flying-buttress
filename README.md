@@ -2,7 +2,7 @@
 
 `flyb` is a config-driven CLI for validating architecture knowledge and generating deterministic documentation from it.
 
-Project: https://github.com/flarebyte/baldrick-flying-buttress
+![Baldrick Flying Buttress](baldrick-flying-buttress-hero.jpg)
 
 ## Project overview
 
@@ -171,6 +171,22 @@ Language-tag mapping used for fenced blocks includes:
 - `.tex` / `.math` -> `latex`
 - `.dockerfile` / `Dockerfile` -> `dockerfile`
 
+### Schema-validated documents
+
+Map a file suffix to a JSON Schema path in `schemasByExtension` in the `*.flyb.cue` manifest. Schema and document paths are relative to the manifest directory; the longest matching suffix wins.
+
+```cue
+schemasByExtension: {
+    ".todo.json": "schemas/todo.schema.json"
+    ".todo.yaml": "schemas/todo.schema.json"
+    ".todo.csv":  "schemas/todo-table.schema.json"
+}
+```
+
+Run `flyb lint documents --config PATH` to validate every matching note file, including notes not included in a report. JSON, YAML, and CSV inputs are projected to JSON-compatible values before Draft 2020-12 validation. Schemas and rendering annotations are compiled from locally available resources; the CLI does not download schema resources.
+
+For file-backed notes, add `render-document=schema` to the note's `arguments` to render with the schema's optional `markdown` annotations. Lint always validates the schema and document without applying presentation annotations. See the [document schema guide](doc/design/DOCUMENT_SCHEMAS.md) for projection rules, diagnostics, and rendering behavior.
+
 ## Determinism guarantees
 
 - ordering policy is stable for diagnostics, reports, notes, and relationships
@@ -199,6 +215,8 @@ Validation and lint commands emit structured diagnostics designed to be consumab
 - `suggestedFixes`: concrete next actions for common failures
 
 These fields are optional and appear only when they can be derived reliably from the config and validation context.
+
+Document lint findings use `documentPath`, `schemaPath`, and `instancePath` for manifest-relative input and schema locations. Parse findings can also include 1-based `line` and `column` values.
 
 ## Examples
 

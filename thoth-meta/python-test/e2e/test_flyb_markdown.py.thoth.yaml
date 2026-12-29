@@ -5,6 +5,8 @@ meta:
   function_list: []
   import_files_list:
     - flyb_e2e_support
+    - pathlib
+    - re
   language: python
   method_list:
     - FlybMarkdown.test_file_backed_markdown_is_deterministic_across_runs
@@ -18,6 +20,7 @@ meta:
     - FlybMarkdown.test_generate_markdown_renders_raw_csv_mode
     - FlybMarkdown.test_generate_markdown_supports_explicit_mermaid_renderer
     - FlybMarkdown.test_generate_markdown_writes_report_files
+    - FlybMarkdown.test_root_hero_images_are_embedded_after_readme_intro
   testcase_titles_list:
     - FlybMarkdown.test_file_backed_markdown_is_deterministic_across_runs
     - FlybMarkdown.test_generate_markdown_can_show_note_labels
@@ -30,3 +33,4 @@ meta:
     - FlybMarkdown.test_generate_markdown_renders_raw_csv_mode
     - FlybMarkdown.test_generate_markdown_supports_explicit_mermaid_renderer
     - FlybMarkdown.test_generate_markdown_writes_report_files
+    - FlybMarkdown.test_root_hero_images_are_embedded_after_readme_intro

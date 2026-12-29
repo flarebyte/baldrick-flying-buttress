@@ -1,13 +1,52 @@
 """Flyb Markdown end-to-end coverage."""
 
+import re
+from pathlib import Path
+
 from flyb_e2e_support import (
     FILE_BACKED_INPUTS,
+    ROOT,
     FlybE2EBase,
     golden,
 )
 
 
 class FlybMarkdown(FlybE2EBase):
+    def test_root_hero_images_are_embedded_after_readme_intro(self):
+        hero_images = sorted(
+            path
+            for path in ROOT.iterdir()
+            if path.is_file()
+            and "hero" in path.name.casefold()
+            and path.suffix.lower() == ".jpg"
+        )
+        if not hero_images:
+            self.skipTest("no root-level *hero*.jpg image exists")
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        title = re.search(r"(?m)^# .+\n+", readme)
+        self.assertIsNotNone(title, "README must start with a Markdown title")
+        paragraph = re.search(r"(?m)^\S.*(?:\n(?!\n)\S.*)*", readme[title.end() :])
+        self.assertIsNotNone(
+            paragraph, "README must have an opening paragraph after its title"
+        )
+        intro_end = title.end() + paragraph.end()
+
+        image_links = list(re.finditer(r"!\[([^\]]*)\]\(([^)]+)\)", readme))
+        for hero in hero_images:
+            with self.subTest(image=hero.name):
+                matching_links = [
+                    link
+                    for link in image_links
+                    if Path(link.group(2).split("#", 1)[0]).name == hero.name
+                    and link.group(1).strip()
+                ]
+                self.assertTrue(matching_links, f"README does not embed {hero.name}")
+                self.assertTrue(
+                    any(link.start() >= intro_end for link in matching_links),
+                    f"README should embed {hero.name} after its opening paragraph",
+                )
+
     def test_generate_markdown_writes_report_files(self):
         config = self.copy_fixture("markdown.raw.json")
         self.assert_result(self.run_flyb("generate", "markdown", "--config", config), 0)

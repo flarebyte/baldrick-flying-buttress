@@ -73,7 +73,7 @@ reports: [
   {
     title: "Document schemas and rendering"
     filepath: "../design/DOCUMENT_SCHEMAS.md"
-    description: "Proposed JSON Schema validation and annotation-driven rendering for referenced files."
+    description: "JSON Schema validation and annotation-driven rendering for referenced files."
     sections: [
       {
         title: "Document contract"

@@ -116,7 +116,7 @@ e2e: {
 }
 
 coverage: {
-  min:        80
+  min:        90
   enforceMin: true
 }
 
