@@ -121,7 +121,7 @@ coverage: {
 }
 
 release: {
-  version:    "0.11.2"
+  version:    "0.12.0"
   tagPrefix:        "v"
   notesMode:        "generate-notes"
   includeArtifacts: true

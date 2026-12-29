@@ -1,0 +1,28 @@
+locator: internal/documents/project.go
+meta:
+  function_list:
+    - Project
+    - escapePointerToken
+    - parseCSV
+    - parseJSON
+    - parseYAML
+    - projectYAMLNode
+    - projectYAMLScalar
+    - readJSONValue
+    - yamlParseError
+  import_files_list:
+    - bytes
+    - encoding/csv
+    - encoding/json
+    - errors
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/safety
+    - gopkg.in/yaml.v3
+    - io
+    - path/filepath
+    - strconv
+    - strings
+    - unicode/utf8
+  language: go
+  method_list:
+    - parseErrorError

@@ -1,0 +1,14 @@
+locator: internal/documents/bindings.go
+meta:
+  function_list:
+    - CleanRelativePath
+    - MatchBinding
+    - ParseBindings
+    - validExtension
+  import_files_list:
+    - fmt
+    - path
+    - path/filepath
+    - sort
+    - strings
+  language: go

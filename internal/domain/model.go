@@ -59,6 +59,7 @@ type RawApp struct {
 	Source               string                  `json:"source"`
 	Name                 string                  `json:"name"`
 	Modules              []string                `json:"modules"`
+	SchemasByExtension   any                     `json:"schemasByExtension"`
 	Reports              []RawReport             `json:"reports"`
 	Notes                []RawNote               `json:"notes"`
 	Relationships        []RawRelationship       `json:"relationships"`
