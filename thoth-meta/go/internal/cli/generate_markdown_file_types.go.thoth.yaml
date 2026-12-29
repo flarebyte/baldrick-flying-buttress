@@ -1,0 +1,15 @@
+locator: internal/cli/generate_markdown_file_types.go
+meta:
+  function_list:
+    - codeLanguage
+    - isCodeExt
+    - isCodeFile
+    - isMediaExt
+    - renderFileCode
+    - renderFileMedia
+  import_files_list:
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - path/filepath
+    - strings
+  language: go

@@ -1,0 +1,20 @@
+locator: internal/documents/render_literal.go
+meta:
+  function_list:
+    - bulletItemSchemas
+    - escapeMarkdownText
+    - isHiddenAnnotation
+    - longestBacktickRun
+    - markdownScalar
+    - mustInt
+    - renderLiteralValue
+    - safeMarkdownLanguage
+    - validateLiteralAnnotations
+  import_files_list:
+    - encoding/json
+    - fmt
+    - github.com/santhosh-tekuri/jsonschema/v6
+    - sort
+    - strconv
+    - strings
+  language: go

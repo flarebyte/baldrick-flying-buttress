@@ -1,0 +1,14 @@
+locator: internal/documents/lint_test.go
+meta:
+  function_list:
+    - TestLintDocumentOutcomes
+    - TestLintParseFailureAndDuplicateInput
+  import_files_list:
+    - context
+    - errors
+    - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - os
+    - path/filepath
+    - strings
+    - testing
+  language: go
