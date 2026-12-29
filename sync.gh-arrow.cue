@@ -29,4 +29,13 @@ files: [{
 }, {
 	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/e2e/repo_organisation/test_github_workflows.py"
 	destination: "e2e/repo_organisation/test_github_workflows.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/build_release.py"
+	destination: "build_release.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/release.py"
+	destination: "release.py"
+}, {
+	source:      "github:flarebyte:baldrick-reserve:shared/go/cli/release.yml"
+	destination: ".github/workflows/release.yml"
 }]

@@ -54,3 +54,25 @@ class GitHubWorkflowsTest(unittest.TestCase):
                 f"{path.relative_to(ROOT)} must use Linux: Go CLI macOS artifacts "
                 "are cross-compiled with CGO_ENABLED=0, avoiding scarce macOS VMs.",
             )
+
+    def test_manual_release_uses_python_without_dispatch_inputs(self):
+        path = ROOT / ".github/workflows/release.yml"
+        self.assertTrue(path.is_file(), "Add .github/workflows/release.yml.")
+        workflow = path.read_text(encoding="utf-8")
+        self.assertRegex(
+            workflow,
+            r"(?m)^on:\s*\n\s+workflow_dispatch:\s*$",
+            "The release should start from the Actions button.",
+        )
+        self.assertNotRegex(workflow, r"(?m)^\s+inputs:")
+        self.assertIn("python3 release.py", workflow)
+        self.assertNotRegex(workflow, r"oven-sh/setup-bun|bun run")
+
+        for action in ("actions/checkout", "actions/setup-go", "actions/setup-python"):
+            with self.subTest(action=action):
+                pattern = rf"(?m)^\s+- uses: {re.escape(action)}@[0-9a-f]{{40}}\s+# v7\."
+                self.assertRegex(
+                    workflow,
+                    pattern,
+                    f"Use the Node 24 compatible major release of {action}.",
+                )

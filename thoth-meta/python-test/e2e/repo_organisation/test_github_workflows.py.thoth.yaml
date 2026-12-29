@@ -11,7 +11,9 @@ meta:
   language: python
   method_list:
     - GitHubWorkflowsTest.test_go_workflows_do_not_use_macos_runners
+    - GitHubWorkflowsTest.test_manual_release_uses_python_without_dispatch_inputs
     - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check
   testcase_titles_list:
     - GitHubWorkflowsTest.test_go_workflows_do_not_use_macos_runners
+    - GitHubWorkflowsTest.test_manual_release_uses_python_without_dispatch_inputs
     - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check
