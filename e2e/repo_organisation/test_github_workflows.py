@@ -33,3 +33,24 @@ class GitHubWorkflowsTest(unittest.TestCase):
         self.assertIsNotNone(jobs, "Define the required check in a workflow job.")
         job_name = r"""(?m)^    name:[ \t]*(?:CI passed|'CI passed'|"CI passed")[ \t]*(?:#.*)?$"""
         self.assertRegex(jobs[1], job_name, 'Add a job named "CI passed" to ci.yml.')
+
+    def test_go_workflows_do_not_use_macos_runners(self):
+        workflow_dir = ROOT / ".github/workflows"
+        workflow_paths = sorted(workflow_dir.glob("*.yml")) + sorted(
+            workflow_dir.glob("*.yaml")
+        )
+        self.assertTrue(workflow_paths, "Add a GitHub Actions workflow.")
+
+        # Go CLI release jobs cross-compile macOS artifacts with cgo disabled.
+        # Keep these workflows on Linux to avoid consuming scarce macOS runners.
+        runner_pattern = re.compile(
+            r"(?im)^(?:\s*runs-on\s*:[^\n]*\bmacos(?:-[^\s#]+)?|"
+            r"\s*-\s*macos(?:-[^\s#]+)?(?:\s+#.*)?)"
+        )
+        for path in workflow_paths:
+            workflow = path.read_text(encoding="utf-8")
+            self.assertIsNone(
+                runner_pattern.search(workflow),
+                f"{path.relative_to(ROOT)} must use Linux: Go CLI macOS artifacts "
+                "are cross-compiled with CGO_ENABLED=0, avoiding scarce macOS VMs.",
+            )
