@@ -3,6 +3,8 @@ meta:
   function_list:
     - TestRunCallsLoadValidateAction
     - TestRunPropagatesCancellationAcrossStages
+    - TestRunPropagatesStageErrors
+    - TestRunRejectsMissingDependencies
     - TestRunShortCircuitsActionOnValidationErrorDiagnostic
   import_files_list:
     - context

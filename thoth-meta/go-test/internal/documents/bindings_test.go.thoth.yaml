@@ -3,6 +3,7 @@ meta:
   function_list:
     - TestCleanRelativePath
     - TestParseBindingsAndMatch
+    - TestValidExtension
   import_files_list:
     - testing
   language: go

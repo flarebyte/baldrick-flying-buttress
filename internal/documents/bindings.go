@@ -65,7 +65,7 @@ func ParseBindings(value any) ([]Binding, []BindingError) {
 }
 
 func validExtension(extension string) bool {
-	if len(extension) < 5 || !strings.HasPrefix(extension, ".") || strings.ContainsAny(extension, "/\\:\x00") {
+	if len(extension) < 4 || !strings.HasPrefix(extension, ".") || strings.ContainsAny(extension, "/\\:\x00") {
 		return false
 	}
 	if strings.HasPrefix(extension, "..") || strings.HasSuffix(extension, ".") {

@@ -6,80 +6,72 @@ import (
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
 )
 
-func TestFindSubjectLabelFiltering(t *testing.T) {
-	t.Parallel()
-	app := queryFixtureApp()
-	query := Query{SubjectLabel: "ingredient", Direction: DirectionEither}
-	orphans := Find(app, query)
-	if len(orphans) != 1 || orphans[0].ID != "n.ingredient.orphan" {
-		t.Fatalf("unexpected orphans: %#v", orphans)
+func TestQueryValidate(t *testing.T) {
+	if err := (Query{Direction: DirectionOut}).Validate(); err == nil {
+		t.Fatal("expected missing subject label error")
+	}
+	for _, direction := range []Direction{DirectionIn, DirectionOut, DirectionEither} {
+		if err := (Query{SubjectLabel: "flow", Direction: direction}).Validate(); err != nil {
+			t.Errorf("direction %q rejected: %v", direction, err)
+		}
+	}
+	if err := (Query{SubjectLabel: "flow", Direction: "sideways"}).Validate(); err == nil {
+		t.Fatal("expected invalid direction error")
 	}
 }
 
-func TestFindEdgeLabelFiltering(t *testing.T) {
-	t.Parallel()
-	app := queryFixtureApp()
-	query := Query{SubjectLabel: "ingredient", EdgeLabel: "uses", Direction: DirectionEither}
-	orphans := Find(app, query)
-	if len(orphans) != 3 {
-		t.Fatalf("expected 3 orphans, got %#v", orphans)
+func TestRelationshipMatchesDirection(t *testing.T) {
+	relationship := domain.Relationship{FromID: "from", ToID: "to"}
+	for _, test := range []struct {
+		direction Direction
+		subject   string
+		wantID    string
+		want      bool
+	}{
+		{direction: DirectionIn, subject: "to", wantID: "from", want: true},
+		{direction: DirectionIn, subject: "from"},
+		{direction: DirectionOut, subject: "from", wantID: "to", want: true},
+		{direction: DirectionOut, subject: "to"},
+		{direction: DirectionEither, subject: "from", wantID: "to", want: true},
+		{direction: DirectionEither, subject: "to", wantID: "from", want: true},
+		{direction: DirectionEither, subject: "other"},
+		{direction: "unknown", subject: "from"},
+	} {
+		gotID, got := relationshipMatchesDirection(relationship, test.subject, test.direction)
+		if got != test.want || gotID != test.wantID {
+			t.Errorf("direction %q for %q = %q, %v; want %q, %v", test.direction, test.subject, gotID, got, test.wantID, test.want)
+		}
 	}
 }
 
-func TestFindCounterpartLabelFiltering(t *testing.T) {
-	t.Parallel()
-	app := queryFixtureApp()
-	query := Query{SubjectLabel: "ingredient", CounterpartLabel: "tool", Direction: DirectionEither}
-	orphans := Find(app, query)
-	if len(orphans) != 1 || orphans[0].ID != "n.ingredient.orphan" {
-		t.Fatalf("unexpected orphans: %#v", orphans)
-	}
-}
-
-func TestFindDirectionFiltering(t *testing.T) {
-	t.Parallel()
-	app := queryFixtureApp()
-
-	inQuery := Query{SubjectLabel: "ingredient", Direction: DirectionIn}
-	inOrphans := Find(app, inQuery)
-	if len(inOrphans) != 2 {
-		t.Fatalf("expected 2 in-direction orphans, got %#v", inOrphans)
-	}
-
-	outQuery := Query{SubjectLabel: "ingredient", Direction: DirectionOut}
-	outOrphans := Find(app, outQuery)
-	if len(outOrphans) != 2 || outOrphans[0].ID != "n.ingredient.b" || outOrphans[1].ID != "n.ingredient.orphan" {
-		t.Fatalf("unexpected out-direction orphans: %#v", outOrphans)
-	}
-
-	eitherQuery := Query{SubjectLabel: "ingredient", Direction: DirectionEither}
-	eitherOrphans := Find(app, eitherQuery)
-	if len(eitherOrphans) != 1 || eitherOrphans[0].ID != "n.ingredient.orphan" {
-		t.Fatalf("unexpected either-direction orphans: %#v", eitherOrphans)
-	}
-}
-
-func TestFindMultipleOrphansDetected(t *testing.T) {
-	t.Parallel()
-	app := queryFixtureApp()
-	query := Query{SubjectLabel: "ingredient", EdgeLabel: "missing", Direction: DirectionEither}
-	orphans := Find(app, query)
-	if len(orphans) != 3 {
-		t.Fatalf("expected 3 orphans, got %#v", orphans)
-	}
-}
-
-func queryFixtureApp() domain.ValidatedApp {
-	return domain.ValidatedApp{
+func TestFindFiltersRelationshipsAndCounterparts(t *testing.T) {
+	app := domain.ValidatedApp{
 		Notes: []domain.Note{
-			{ID: "n.ingredient.a", Label: "ingredient"},
-			{ID: "n.ingredient.b", Label: "ingredient"},
-			{ID: "n.ingredient.orphan", Label: "ingredient"},
-			{ID: "n.tool.a", Label: "tool"},
+			{ID: "a", Label: "subject"},
+			{ID: "b", Label: "subject"},
+			{ID: "tool", Label: "tool"},
+			{ID: "wrong", Label: "other"},
 		},
 		Relationships: []domain.Relationship{
-			{FromID: "n.ingredient.a", ToID: "n.tool.a", Label: "depends_on"},
-			{FromID: "n.tool.a", ToID: "n.ingredient.b", Label: "feeds"},
+			{FromID: "a", ToID: "tool", Label: "uses"},
+			{FromID: "wrong", ToID: "b", Label: "uses"},
+			{FromID: "a", ToID: "b", Label: "unrelated"},
 		},
+	}
+	got := Find(app, Query{SubjectLabel: "subject", EdgeLabel: "uses", CounterpartLabel: "tool", Direction: DirectionOut})
+	if len(got) != 1 || got[0].ID != "b" {
+		t.Fatalf("unexpected outgoing orphan set: %#v", got)
+	}
+	got = Find(app, Query{SubjectLabel: "subject", EdgeLabel: "uses", CounterpartLabel: "other", Direction: DirectionIn})
+	if len(got) != 1 || got[0].ID != "a" {
+		t.Fatalf("unexpected incoming orphan set: %#v", got)
+	}
+	got = Find(app, Query{SubjectLabel: "subject", Direction: DirectionEither})
+	if len(got) != 0 {
+		t.Fatalf("all subjects have a relationship, got orphans %#v", got)
+	}
+	got = Find(app, Query{SubjectLabel: "subject", Direction: "unknown"})
+	if len(got) != 2 {
+		t.Fatalf("unknown direction should not match relationships: %#v", got)
 	}
 }

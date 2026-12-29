@@ -1,0 +1,18 @@
+locator: internal/cli/coverage_helpers_test.go
+meta:
+  function_list:
+    - TestArgumentAndCommandFormatHelpers
+    - TestRenderNoteBodyFileBranches
+    - TestRenderNoteBodyWrapperAndSchemaArgumentDetection
+    - TestResolveSeverityValues
+    - TestRootWrapperFunctions
+    - TestSmallMarkdownHelpers
+  import_files_list:
+    - bytes
+    - context
+    - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - os
+    - path/filepath
+    - strings
+    - testing
+  language: go

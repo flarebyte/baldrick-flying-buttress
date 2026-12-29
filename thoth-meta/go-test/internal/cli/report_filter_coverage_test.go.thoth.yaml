@@ -1,0 +1,12 @@
+locator: internal/cli/report_filter_coverage_test.go
+meta:
+  function_list:
+    - TestReportFilterHelpers
+  import_files_list:
+    - context
+    - errors
+    - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - github.com/flarebyte/baldrick-flying-buttress/internal/pipeline
+    - strings
+    - testing
+  language: go

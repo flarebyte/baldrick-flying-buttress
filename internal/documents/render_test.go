@@ -206,3 +206,59 @@ func TestRenderLiteralModes(t *testing.T) {
 		t.Fatalf("expected integer annotation conversion, got %d", got)
 	}
 }
+
+func TestMostSpecificInstanceLocation(t *testing.T) {
+	validationErr := &jsonschema.ValidationError{
+		InstanceLocation: []string{"root"},
+		Causes: []*jsonschema.ValidationError{{
+			InstanceLocation: []string{"root", "item"},
+			Causes:           []*jsonschema.ValidationError{{InstanceLocation: []string{"root", "item", "title"}}},
+		}},
+	}
+	if got := InstancePointer(mostSpecificInstanceLocation(validationErr)); got != "/root/item/title" {
+		t.Fatalf("unexpected most specific instance path %q", got)
+	}
+	if got := mostSpecificInstanceLocation(nil); len(got) != 0 {
+		t.Fatalf("nil validation error returned a location: %#v", got)
+	}
+}
+
+func TestRenderDocumentErrorIncludesOptionalInstance(t *testing.T) {
+	if got := renderDocumentError("todo.json", "todo.schema.json", "", "failed: %s", "bad input").Error(); got != "document todo.json schema todo.schema.json: failed: bad input" {
+		t.Fatalf("unexpected error without instance path %q", got)
+	}
+	if got := renderDocumentError("todo.json", "todo.schema.json", "/title", "invalid").Error(); got != "document todo.json schema todo.schema.json instance /title: invalid" {
+		t.Fatalf("unexpected error with instance path %q", got)
+	}
+}
+
+func TestRenderSessionSchemaCacheOutcomes(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "schemas"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "schemas", "valid.json"), []byte(`{"type":"string"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "schemas", "invalid.json"), []byte(`{"type":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	session := NewRenderSession(root, nil)
+	if got := session.schema(context.Background(), "schemas/missing.json"); got.err == nil {
+		t.Fatal("expected missing schema error")
+	}
+	if got := session.schema(context.Background(), "schemas/invalid.json"); got.err == nil {
+		t.Fatal("expected invalid schema error")
+	}
+	if got := session.schema(context.Background(), "schemas/valid.json"); got.err != nil || got.compiled == nil {
+		t.Fatalf("expected compiled schema, got %#v", got)
+	}
+	if got := session.schema(context.Background(), "schemas/valid.json"); got.err != nil || got.compiled == nil {
+		t.Fatalf("expected cached schema, got %#v", got)
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if got := session.schema(canceled, "schemas/canceled.json"); !errors.Is(got.err, context.Canceled) {
+		t.Fatalf("expected cached cancellation, got %v", got.err)
+	}
+}

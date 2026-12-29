@@ -4,6 +4,7 @@ meta:
     - TestCheckCSVFileSize
     - TestCheckCSVRenderedRows
     - TestCheckConfigFileSize
+    - TestCheckDocumentAndSchemaFileSize
     - TestCheckGraphRenderNodeCount
     - TestCheckNotesCount
     - TestCheckRelationshipsCount

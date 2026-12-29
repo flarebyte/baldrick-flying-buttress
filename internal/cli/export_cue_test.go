@@ -1,10 +1,14 @@
 package cli
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
+	"github.com/flarebyte/baldrick-flying-buttress/internal/pipeline"
 )
 
 func TestEncodeRawAppToCueDeterministicAndNormalized(t *testing.T) {
@@ -64,5 +68,44 @@ func TestEncodeRawAppToCueDeterministicAndNormalized(t *testing.T) {
 	}
 	if !strings.Contains(text, "labels: [\"future\", \"v2\"]") {
 		t.Fatalf("expected sorted note labels, got %q", text)
+	}
+}
+
+func TestCanonicalRawArgumentDefinitionsSortsNestedValues(t *testing.T) {
+	got := canonicalRawArgumentDefinitions([]domain.RawArgumentDefinition{
+		{Name: "z", Scopes: []string{"note", "h3"}, AllowedValues: []string{"z", "a"}},
+		{Name: "a", Scopes: []string{"renderer"}, AllowedValues: []string{"only"}},
+	})
+	if len(got) != 2 || got[0].Name != "a" || got[1].Name != "z" || got[1].Scopes[0] != "h3" || got[1].AllowedValues[0] != "a" {
+		t.Fatalf("unexpected canonical definitions: %#v", got)
+	}
+}
+
+func TestRunExportCueValidatesInputsAndPropagatesLoaderErrors(t *testing.T) {
+	path := "app.cue"
+	if err := runExportCue(context.Background(), nil, &path, nil, &bytes.Buffer{}); err == nil {
+		t.Fatal("expected missing loader factory error")
+	}
+	if err := runExportCue(context.Background(), func(string) pipeline.AppLoader { return nil }, nil, nil, &bytes.Buffer{}); err == nil {
+		t.Fatal("expected missing config path error")
+	}
+	wantErr := errors.New("load failed")
+	factory := func(string) pipeline.AppLoader {
+		return pipeline.LoaderFunc(func(context.Context) (domain.RawApp, error) { return domain.RawApp{}, wantErr })
+	}
+	if err := runExportCue(context.Background(), factory, &path, nil, &bytes.Buffer{}); !errors.Is(err, wantErr) {
+		t.Fatalf("loader error = %v, want %v", err, wantErr)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	loadCalls := 0
+	cancelFactory := func(string) pipeline.AppLoader {
+		return pipeline.LoaderFunc(func(context.Context) (domain.RawApp, error) {
+			loadCalls++
+			return domain.RawApp{}, nil
+		})
+	}
+	if err := runExportCue(ctx, cancelFactory, &path, nil, &bytes.Buffer{}); !errors.Is(err, context.Canceled) || loadCalls != 1 {
+		t.Fatalf("cancellation result = %v, load calls = %d", err, loadCalls)
 	}
 }

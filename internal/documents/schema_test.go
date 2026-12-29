@@ -34,3 +34,9 @@ func TestCompileSchemaAndReferences(t *testing.T) {
 		t.Fatalf("unexpected instance pointer %q", got)
 	}
 }
+
+func TestRejectSchemaResourceLoader(t *testing.T) {
+	if _, err := (rejectSchemaResourceLoader{}).Load("https://example.test/schema.json"); err == nil {
+		t.Fatal("expected external resource load to be rejected")
+	}
+}

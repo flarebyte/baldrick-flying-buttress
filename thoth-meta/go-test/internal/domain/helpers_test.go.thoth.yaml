@@ -1,0 +1,9 @@
+locator: internal/domain/helpers_test.go
+meta:
+  function_list:
+    - TestFormatDiagnosticMessage
+    - TestReportIDFromFilepath
+    - TestValidationReportHasErrors
+  import_files_list:
+    - testing
+  language: go

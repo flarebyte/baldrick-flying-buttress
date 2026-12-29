@@ -4,7 +4,9 @@ meta:
     - TestDeterministicFallbackWhenRendererUnspecified
     - TestMermaidRenderingTreeDAGCyclic
     - TestRegistryResolveContainsBuiltins
+    - TestRenderMermaidHonorsCanceledContext
     - TestRendererArgumentPrecedenceNoteOverH3OverDefault
+    - TestRendererRejectsInvalidDirectionAndUnknownNames
     - TestSelectResolvedExplicitRendererOverridesFallback
     - TestSelectResolvedFallbackByShape
     - TestShapeCompatibilityHandling

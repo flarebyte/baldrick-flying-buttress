@@ -3,6 +3,7 @@ meta:
   function_list:
     - TestLintDocumentOutcomes
     - TestLintParseFailureAndDuplicateInput
+    - TestSortDiagnosticsUsesEveryTieBreaker
   import_files_list:
     - context
     - errors

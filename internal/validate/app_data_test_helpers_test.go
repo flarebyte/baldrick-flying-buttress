@@ -28,6 +28,16 @@ func assertHasDiagnostics(t *testing.T, diagnostics []domain.Diagnostic, want []
 	}
 }
 
+func TestCollectDiagnosticsCanonicalizesNilAndOrder(t *testing.T) {
+	if got := collectDiagnostics(nil); got == nil || len(got) != 0 {
+		t.Fatalf("nil diagnostics were not canonicalized: %#v", got)
+	}
+	got := collectDiagnostics([]domain.Diagnostic{{Code: "z"}, {Code: "a"}})
+	if len(got) != 2 || got[0].Code != "a" || got[1].Code != "z" {
+		t.Fatalf("diagnostics were not sorted: %#v", got)
+	}
+}
+
 func validateRaw(t *testing.T, raw domain.RawApp) (domain.ValidatedApp, domain.ValidationReport) {
 	t.Helper()
 	app, report, err := AppDataValidator{}.Validate(context.Background(), raw)

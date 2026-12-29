@@ -107,3 +107,24 @@ func TestLintParseFailureAndDuplicateInput(t *testing.T) {
 		t.Fatalf("expected duplicate-key detail, got %#v", findings[0])
 	}
 }
+
+func TestSortDiagnosticsUsesEveryTieBreaker(t *testing.T) {
+	setters := map[string]func(*Diagnostic){
+		"document": func(d *Diagnostic) { d.DocumentPath = "z" },
+		"schema":   func(d *Diagnostic) { d.SchemaPath = "z" },
+		"instance": func(d *Diagnostic) { d.InstancePath = "z" },
+		"code":     func(d *Diagnostic) { d.Code = "z" },
+		"message":  func(d *Diagnostic) { d.Message = "z" },
+	}
+	base := Diagnostic{DocumentPath: "a", SchemaPath: "a", InstancePath: "a", Code: "a", Message: "a"}
+	for name, set := range setters {
+		t.Run(name, func(t *testing.T) {
+			greater := base
+			set(&greater)
+			got := sortDiagnostics([]Diagnostic{greater, base})
+			if got[0] != base || got[1] != greater {
+				t.Fatalf("unexpected ordering: %#v", got)
+			}
+		})
+	}
+}

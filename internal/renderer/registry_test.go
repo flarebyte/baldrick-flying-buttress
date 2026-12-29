@@ -119,3 +119,24 @@ func TestSelectResolvedExplicitRendererOverridesFallback(t *testing.T) {
 		t.Fatalf("expected explicit markdown-text override, got %s", capability.Name)
 	}
 }
+
+func TestRendererRejectsInvalidDirectionAndUnknownNames(t *testing.T) {
+	if _, err := ResolveArgs(domain.ValidatedApp{}, domain.MarkdownH3Section{Arguments: []string{"mermaid-direction=UP"}}, nil); err == nil {
+		t.Fatal("expected invalid Mermaid direction error")
+	}
+	if _, err := (Registry{}).Select("missing", graph.ShapeTree); err == nil {
+		t.Fatal("expected unknown renderer error")
+	}
+	if got := escapeMermaidLabel("  A \"quoted\" title  "); got != "A 'quoted' title" {
+		t.Fatalf("unexpected Mermaid label escaping %q", got)
+	}
+}
+
+func TestRenderMermaidHonorsCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := renderMermaid(ctx, graph.Selected{Notes: []domain.Note{{ID: "a", Title: "A"}}}, graph.ShapeTree, Args{MermaidDirection: "TD"})
+	if err != context.Canceled {
+		t.Fatalf("expected cancellation, got %v", err)
+	}
+}

@@ -37,6 +37,37 @@ func TestRenderMarkdownPlainNote(t *testing.T) {
 	}
 }
 
+func TestRenderMarkdownCollectsInvalidSectionArguments(t *testing.T) {
+	report := domain.MarkdownReport{
+		Title: "Report",
+		Sections: []domain.MarkdownH2Section{{
+			Title: "Section",
+			Sections: []domain.MarkdownH3Section{
+				{Title: "Invalid orphan", Arguments: []string{"orphan-direction=sideways"}},
+				{Title: "Invalid graph", Arguments: []string{"graph-max-depth=bad"}},
+			},
+		}},
+	}
+	_, diagnostics, err := renderMarkdownReport(context.Background(), report, nil, domain.ValidatedApp{}, renderer.ResolveRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(diagnostics) != 2 || diagnostics[0].Code != "GRAPH_QUERY_ARGS_INVALID" || diagnostics[1].Code != "ORPHAN_QUERY_ARGS_INVALID" {
+		t.Fatalf("unexpected section diagnostics: %#v", diagnostics)
+	}
+}
+
+func TestRenderMarkdownPropagatesCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, _, err := renderMarkdownReport(ctx, domain.MarkdownReport{
+		Sections: []domain.MarkdownH2Section{{Title: "Section"}},
+	}, nil, domain.ValidatedApp{}, renderer.ResolveRegistry())
+	if err != context.Canceled {
+		t.Fatalf("expected canceled render, got %v", err)
+	}
+}
+
 func TestRenderMarkdownPlainNoteWithLabelsEnabled(t *testing.T) {
 	t.Parallel()
 

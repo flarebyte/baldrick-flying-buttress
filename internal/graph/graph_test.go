@@ -75,6 +75,92 @@ func TestResolveCyclePolicy(t *testing.T) {
 	}
 }
 
+func TestResolveCyclePolicyAllowAndInvalid(t *testing.T) {
+	if got, err := ResolveCyclePolicy([]string{"ignored=value", "cycle-policy=allow"}); err != nil || got != CyclePolicyAllow {
+		t.Fatalf("allow policy = %q, %v", got, err)
+	}
+	if _, err := ResolveCyclePolicy([]string{"cycle-policy=unknown"}); err == nil {
+		t.Fatal("expected invalid cycle policy error")
+	}
+}
+
+func TestGraphQueryArguments(t *testing.T) {
+	args := []string{
+		"graph-subject-label=flow",
+		"graph-edge-label=contains",
+		"graph-counterpart-label=step",
+		"graph-start-node=root",
+		"graph-include-label=main",
+		"graph-include-label=main",
+		"graph-exclude-label=helper",
+		"graph-max-depth=3",
+		"graph-child-order=title",
+		"graph-branch-priority-label=primary",
+		"graph-show-helper-nodes=false",
+		"graph-helper-label=utility",
+	}
+	query, err := ResolveQuery(args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if query.SubjectLabel != "flow" || query.EdgeLabel != "contains" || query.CounterpartLabel != "step" || query.StartNode != "root" || query.MaxDepth != 3 || query.ChildOrder != ChildOrderTitle || query.ShowHelperNodes || query.HelperLabel != "utility" {
+		t.Fatalf("query fields were not parsed: %#v", query)
+	}
+	if len(query.IncludeLabels) != 1 || query.IncludeLabels[0] != "main" || len(query.ExcludeLabels) != 1 || query.ExcludeLabels[0] != "helper" || len(query.BranchPriority) != 1 {
+		t.Fatalf("query label arguments were not normalized: %#v", query)
+	}
+	if !HasGraphArgs(args) || HasGraphArgs([]string{"ordinary=value", "ignored"}) {
+		t.Fatal("unexpected graph argument detection result")
+	}
+	if _, err := ResolveQuery([]string{"graph-max-depth=nope"}); err == nil {
+		t.Fatal("expected invalid depth error")
+	}
+	if _, err := ResolveQuery([]string{"graph-max-depth=-1"}); err == nil {
+		t.Fatal("expected negative depth error")
+	}
+	if _, err := ResolveQuery([]string{"graph-child-order=unknown"}); err == nil {
+		t.Fatal("expected invalid child order error")
+	}
+	if _, err := ResolveQuery([]string{"graph-show-helper-nodes=perhaps"}); err == nil {
+		t.Fatal("expected invalid helper visibility error")
+	}
+	lenient := QueryFromArgs([]string{"graph-max-depth=bad", "graph-child-order=unknown", "graph-show-helper-nodes=bad"})
+	if lenient.MaxDepth != -1 || lenient.ChildOrder != ChildOrderID || !lenient.ShowHelperNodes {
+		t.Fatalf("invalid lenient args should keep defaults: %#v", lenient)
+	}
+}
+
+func TestGraphOrderingAndDisplayHelpers(t *testing.T) {
+	if cmpString("a", "b") >= 0 || cmpString("b", "a") <= 0 || cmpString("same", "same") != 0 {
+		t.Fatal("unexpected string comparator result")
+	}
+	if noteDisplayName(domain.Note{ID: "fallback"}) != "fallback" || noteDisplayName(domain.Note{ID: "id", Title: "Title"}) != "Title" {
+		t.Fatal("unexpected graph display name")
+	}
+	priorities := []string{"primary", "secondary"}
+	primary := domain.Note{LabelsCSV: "graph,primary"}
+	secondary := domain.Note{LabelsCSV: "graph,secondary"}
+	ordinary := domain.Note{LabelsCSV: "graph"}
+	if branchPriorityRank(primary, priorities) != 0 || branchPriorityRank(secondary, priorities) != 1 || branchPriorityRank(ordinary, priorities) != len(priorities) {
+		t.Fatal("unexpected branch priority rank")
+	}
+	if compareBranchPriority(primary, secondary, priorities) >= 0 || compareBranchPriority(secondary, primary, priorities) <= 0 || compareBranchPriority(primary, secondary, nil) != 0 {
+		t.Fatal("unexpected branch priority comparison")
+	}
+}
+
+func TestRelationshipHasLabelChecksPrimaryAndCSVLabels(t *testing.T) {
+	relationship := domain.Relationship{Label: "primary", LabelsCSV: "secondary, tertiary"}
+	for _, label := range []string{"primary", "secondary", "tertiary"} {
+		if !relationshipHasLabel(relationship, label) {
+			t.Errorf("expected label %q to match", label)
+		}
+	}
+	if relationshipHasLabel(relationship, "missing") {
+		t.Fatal("unexpected relationship label match")
+	}
+}
+
 func TestCyclePolicyDisallowSkipsCyclicRendering(t *testing.T) {
 	t.Parallel()
 	selected := Select(fixtureCycleApp(), Query{SubjectLabel: "graph", StartNode: "a"})

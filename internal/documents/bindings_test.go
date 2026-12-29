@@ -55,3 +55,16 @@ func TestCleanRelativePath(t *testing.T) {
 		t.Fatalf("unexpected cleaned path %q, %v", got, err)
 	}
 }
+
+func TestValidExtension(t *testing.T) {
+	for _, extension := range []string{".json", ".todo.json", ".yaml", ".yml", ".csv"} {
+		if !validExtension(extension) {
+			t.Errorf("valid extension %q rejected", extension)
+		}
+	}
+	for _, extension := range []string{"", ".x", ".json/other", "..json", ".json.", ".txt", "todo.json", ".bad\\.json", ".bad:.json", ".bad\x00.json"} {
+		if validExtension(extension) {
+			t.Errorf("invalid extension %q accepted", extension)
+		}
+	}
+}

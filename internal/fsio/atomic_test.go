@@ -102,6 +102,50 @@ func TestWriteFileAtomicCancellationNoDestinationAndNoTempFile(t *testing.T) {
 	assertNoAtomicTempFiles(t, dir)
 }
 
+func TestWriteFileAtomicSetupAndChmodFailures(t *testing.T) {
+	dir := t.TempDir()
+	destination := filepath.Join(dir, "report.md")
+	originalMkdir, originalCreate, originalChmod := mkdirAllFn, createTempFn, chmodFn
+	t.Cleanup(func() {
+		mkdirAllFn, createTempFn, chmodFn = originalMkdir, originalCreate, originalChmod
+	})
+
+	mkdirAllFn = func(string, os.FileMode) error { return errors.New("mkdir failed") }
+	if err := WriteFileAtomic(context.Background(), destination, []byte("x"), 0o644); err == nil || !strings.Contains(err.Error(), "create output directory") {
+		t.Fatalf("expected mkdir failure, got %v", err)
+	}
+	mkdirAllFn = originalMkdir
+
+	createTempFn = func(string, string) (*os.File, error) { return nil, errors.New("create failed") }
+	if err := WriteFileAtomic(context.Background(), destination, []byte("x"), 0o644); err == nil || !strings.Contains(err.Error(), "create failed") {
+		t.Fatalf("expected temp create failure, got %v", err)
+	}
+	createTempFn = originalCreate
+
+	chmodFn = func(string, os.FileMode) error { return errors.New("chmod failed") }
+	if err := WriteFileAtomic(context.Background(), destination, []byte("x"), 0o644); err == nil || !strings.Contains(err.Error(), "chmod failed") {
+		t.Fatalf("expected chmod failure, got %v", err)
+	}
+}
+
+func TestWriteFileAtomicClosedTempWriteFailure(t *testing.T) {
+	originalCreate := createTempFn
+	createTempFn = func(dir, pattern string) (*os.File, error) {
+		file, err := originalCreate(dir, pattern)
+		if err != nil {
+			return nil, err
+		}
+		if err := file.Close(); err != nil {
+			return nil, err
+		}
+		return file, nil
+	}
+	t.Cleanup(func() { createTempFn = originalCreate })
+	if err := WriteFileAtomic(context.Background(), filepath.Join(t.TempDir(), "out.md"), []byte("x"), 0o644); err == nil {
+		t.Fatal("expected write to closed temp file to fail")
+	}
+}
+
 func assertFileBytes(t *testing.T, path string, want []byte) {
 	t.Helper()
 	got, err := os.ReadFile(path)
