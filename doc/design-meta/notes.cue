@@ -799,4 +799,5 @@ notes: [
     markdown: "Validate required fields, types, and cross-references and attach precise config locations to diagnostics."
     labels: ["flow", "call"]
   },
+  ...
 ]

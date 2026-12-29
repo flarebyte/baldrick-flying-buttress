@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,7 +58,7 @@ func assertValidateAndListBlocked(t *testing.T, configPath, validateGolden strin
 	if validateStderr != "" {
 		t.Fatalf("expected empty validate stderr, got %q", validateStderr)
 	}
-	assertOutput(t, validateStdout, validateStderr, readGolden(t, validateGolden), "")
+	assertOutput(t, validateStdout, validateStderr, readConfigGolden(t, validateGolden, configPath), "")
 
 	listCode, listStdout, listStderr := runCommandWithFactory(
 		[]string{"list", "reports", "--config", configPath},
@@ -72,7 +73,20 @@ func assertValidateAndListBlocked(t *testing.T, configPath, validateGolden strin
 
 func assertValidateOutput(t *testing.T, configPath string, wantCode int, golden string) {
 	t.Helper()
-	runAndAssertCommand(t, []string{"validate", "--config", configPath}, wantCode, readGolden(t, golden))
+	runAndAssertCommand(t, []string{"validate", "--config", configPath}, wantCode, readConfigGolden(t, golden, configPath))
+}
+
+func readConfigGolden(t *testing.T, golden, configPath string) string {
+	t.Helper()
+	absolutePath, err := filepath.Abs(configPath)
+	if err != nil {
+		t.Fatalf("resolve config path: %v", err)
+	}
+	encodedPath, err := json.Marshal(absolutePath)
+	if err != nil {
+		t.Fatalf("encode config path: %v", err)
+	}
+	return strings.ReplaceAll(readGolden(t, golden), `"<absolute-config-path>"`, string(encodedPath))
 }
 
 func assertCommandsWorkWithConfig(t *testing.T, configPath string) {
@@ -200,7 +214,7 @@ func TestValidateWithUnknownLabelReferencesEmitsWarningsOnly(t *testing.T) {
 		t,
 		[]string{"validate", "--config", configPath},
 		0,
-		readGolden(t, "validate_labels_invalid_output.golden"),
+		readConfigGolden(t, "validate_labels_invalid_output.golden", configPath),
 	)
 	runAndAssertCommand(
 		t,

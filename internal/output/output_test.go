@@ -12,7 +12,14 @@ func TestEmitDiagnosticsExactBytes(t *testing.T) {
 
 	report := domain.ValidationReport{
 		Diagnostics: []domain.Diagnostic{
-			{Code: "FB002", Severity: domain.SeverityError, Message: "error", Path: "b"},
+			{
+				Code:     "FB002",
+				Severity: domain.SeverityError,
+				Source:   "validator",
+				Message:  "error",
+				Location: "config.cue:2",
+				Path:     "b",
+			},
 			{Code: "FB001", Severity: domain.SeverityWarning, Message: "warn", Path: "a"},
 		},
 	}

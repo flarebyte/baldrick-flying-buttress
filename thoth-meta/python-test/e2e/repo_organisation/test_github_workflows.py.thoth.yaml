@@ -1,0 +1,15 @@
+locator: e2e/repo_organisation/test_github_workflows.py
+meta:
+  class_list:
+    - GitHubWorkflowsTest
+  function_list: []
+  import_files_list:
+    - .
+    - re
+    - textwrap
+    - unittest
+  language: python
+  method_list:
+    - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check
+  testcase_titles_list:
+    - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check

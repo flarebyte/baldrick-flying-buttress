@@ -88,6 +88,12 @@ repository: {
     secretScanning:               true
     secretScanningPushProtection: true
   }
+
+  // Verify the "CI passed" check on a pull request before applying this policy.
+  branchProtection: {
+    enabled:            true
+    allowAdminCIBypass: true
+  }
 }
 
 build: {
@@ -104,8 +110,18 @@ build: {
   ]
 }
 
+e2e: {
+  runtime: "python3"
+  root:    "e2e"
+}
+
+coverage: {
+  min:        80
+  enforceMin: true
+}
+
 release: {
-  versionSource:    "main.project.yaml"
+  version:    "0.11.2"
   tagPrefix:        "v"
   notesMode:        "generate-notes"
   includeArtifacts: true

@@ -1,8 +1,6 @@
 locator: internal/safety/limits.go
 meta:
-  purpose: "Enforces runtime safety limits in limits.go to protect report generation from pathological inputs."
-  responsibilities: "define safety thresholds; validate size/count limits; fail fast on unsafe processing conditions"
-  architecture_notes: "Safety checks are extracted into a dedicated package so guardrails remain consistent across readers/renderers/validators."
+  architecture_notes: Safety checks are extracted into a dedicated package so guardrails remain consistent across readers/renderers/validators.
   function_list:
     - CheckCSVFileSize
     - CheckCSVRenderedRows
@@ -17,3 +15,7 @@ meta:
     - errors
     - fmt
   language: go
+  method_list:
+    - limitErrorError
+  purpose: Enforces runtime safety limits in limits.go to protect report generation from pathological inputs.
+  responsibilities: define safety thresholds; validate size/count limits; fail fast on unsafe processing conditions

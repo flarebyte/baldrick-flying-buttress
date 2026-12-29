@@ -1,19 +1,10 @@
 #!/usr/bin/env bun
 
-// Bun/TypeScript rewrite of build-go.mjs (zx)
-// Builds Go binaries for multiple platforms and writes checksums
+// Builds version-stamped release binaries and writes their checksums.
 
 import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-
-async function readFileSafe(p: string): Promise<string> {
-  try {
-    return await fs.readFile(p, 'utf8');
-  } catch {
-    return '';
-  }
-}
 
 async function ensureDir(p: string): Promise<void> {
   await fs.mkdir(p, { recursive: true });
@@ -28,34 +19,32 @@ function ensureGoEnv(baseEnv: Record<string, string>, cwd: string) {
   }
 }
 
-async function readVersionFromProjectYAML(
-  p = 'main.project.yaml',
-): Promise<string> {
-  const raw = await readFileSafe(p);
-  if (!raw) return '';
-  const lines = raw.split(/\r?\n/);
-  let inTags = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-    if (!inTags) {
-      if (/^tags\s*:\s*$/.test(trimmed)) inTags = true;
-      continue;
-    }
-    if (/^\S/.test(line)) break; // next top-level key
-    const m = line.match(/^\s*version\s*:\s*(.+)\s*$/);
-    if (m) {
-      let v = m[1].trim();
-      if (
-        (v.startsWith('"') && v.endsWith('"')) ||
-        (v.startsWith("'") && v.endsWith("'"))
-      ) {
-        v = v.slice(1, -1);
-      }
-      return v;
-    }
+export async function readReleaseVersion(): Promise<string> {
+  const config = await fs.readFile('.gh-flarebyte.cue', 'utf8');
+  const release = config.match(/^release\s*:\s*\{([^}]*)\}/m)?.[1] ?? '';
+  const fields = [
+    ...release.matchAll(
+      /(?:^|,)[ \t]*(version|versionSource)[ \t]*:[ \t]*"([^"\r\n]*)"/gm,
+    ),
+  ];
+  if (fields.length !== 1 || !fields[0][2]) {
+    throw new Error(
+      'Set exactly one of release.version or release.versionSource in .gh-flarebyte.cue',
+    );
   }
-  return '';
+
+  const [, field, value] = fields[0];
+  let version = value;
+  if (field === 'versionSource') {
+    const source = await fs.readFile(value, 'utf8');
+    version =
+      source.match(/^\s*version\s*:\s*["']?([^\s"'#]+)["']?\s*(?:#.*)?$/m)?.[1] ?? '';
+  }
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+    const setting = field === 'version' ? 'release.version' : value;
+    throw new Error(`Expected a semantic version in ${setting}`);
+  }
+  return version;
 }
 
 async function runChecked(
@@ -104,16 +93,15 @@ async function sha256File(filePath: string): Promise<string> {
   return hash.digest('hex');
 }
 
-async function main() {
-  const version = (await readVersionFromProjectYAML()).trim();
+export async function buildReleaseArtifacts(version: string, outputDir = 'build') {
   if (!version)
-    throw new Error('version not found in main.project.yaml (tags.version)');
+    throw new Error('A release version is required');
 
   const currentDirectory = process.cwd();
-  const folderName = path.basename(currentDirectory);
+  const artifactName = 'baldrick-flying-buttress';
   const modulePath =
     (await runCapture(['go', 'list', '-m'], { cwd: currentDirectory })) ||
-    `github.com/flarebyte/${folderName}`;
+    `github.com/flarebyte/${artifactName}`;
   const commitFromGit = await runCapture(
     ['git', 'rev-parse', '--short=12', 'HEAD'],
     { cwd: currentDirectory },
@@ -133,7 +121,7 @@ async function main() {
     { label: 'macOS (Apple Silicon)', os: 'darwin', arch: 'arm64' },
   ] as const;
 
-  await ensureDir('build');
+  await ensureDir(outputDir);
   await ensureDir(path.join(currentDirectory, '.gocache'));
   await ensureDir(path.join(currentDirectory, '.gomodcache'));
 
@@ -157,7 +145,7 @@ async function main() {
       env.MACOSX_DEPLOYMENT_TARGET = env.MACOSX_DEPLOYMENT_TARGET || '11.0';
     }
 
-    const out = path.join('build', `${folderName}-${p.os}-${p.arch}`);
+    const out = path.join(outputDir, `${artifactName}-${p.os}-${p.arch}`);
     await runChecked(
       ['go', 'build', '-o', out, '-ldflags', ldflags, './cmd/flyb'],
       {
@@ -171,12 +159,18 @@ async function main() {
   const lines: string[] = [];
   for (const f of builtFiles) {
     const digest = await sha256File(f);
-    lines.push(`${digest}  ${f}`);
+    lines.push(`${digest}  ${path.basename(f)}`);
   }
-  await fs.writeFile('build/checksums.txt', `${lines.join('\n')}\n`, 'utf8');
+  const checksums = path.join(outputDir, 'checksums.txt');
+  await fs.writeFile(checksums, `${lines.join('\n')}\n`, 'utf8');
+  return [...builtFiles, checksums];
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  try {
+    await buildReleaseArtifacts(await readReleaseVersion());
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
+}

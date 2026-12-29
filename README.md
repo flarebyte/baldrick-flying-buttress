@@ -7,6 +7,7 @@ Project: https://github.com/flarebyte/baldrick-flying-buttress
 ## Project overview
 
 `flyb` models architecture as:
+
 - notes
 - relationships between notes
 - reports made of sections
@@ -14,6 +15,7 @@ Project: https://github.com/flarebyte/baldrick-flying-buttress
 It solves the common drift between design docs and reality by keeping design as structured data in source control and generating outputs from that model.
 
 Key design principles:
+
 - deterministic output
 - config-driven reports
 - machine-readable command output
@@ -29,12 +31,7 @@ flyb --help
 
 Top-level help is designed to be useful to both humans and AI agents: running `flyb` with no arguments explains accepted config forms, core workflows, and the deterministic/machine-friendly behavior of the tool.
 
-Build locally for development:
-
-```bash
-make build-dev
-./.e2e-bin/flyb --version
-```
+See [Contributing](CONTRIBUTING.md) to build Flyb from a checkout and run the project checks.
 
 Use a minimal example project:
 
@@ -205,6 +202,7 @@ These fields are optional and appear only when they can be derived reliably from
 ## Examples
 
 See starter configurations in [`examples/`](./examples):
+
 - [`examples/minimal`](./examples/minimal)
 - [`examples/microservice-architecture`](./examples/microservice-architecture)
 - [`examples/orphan-analysis`](./examples/orphan-analysis)

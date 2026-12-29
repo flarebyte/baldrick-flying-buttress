@@ -90,3 +90,9 @@ tmp/
 coverage/
 
 shared-script/
+/.gh-corkboard/
+
+# Python E2E caches
+__pycache__/
+*.pyc
+.ruff_cache/

@@ -1,0 +1,10 @@
+# Arrow manages these files as exact copies of Reserve.
+[format]
+exclude = [
+    "__init__.py",
+    "test_contributing.py",
+    "test_corkboard.py",
+    "test_flarebyte_config.py",
+    "test_github_workflows.py",
+    "test_gitignore.py",
+]
