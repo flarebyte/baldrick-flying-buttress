@@ -49,6 +49,38 @@ class FlybE2E(unittest.TestCase):
             timeout=30,
         )
 
+    def run_flyb_from(self, cwd, *args):
+        return subprocess.run(
+            [str(self.binary), *map(str, args)],
+            cwd=cwd,
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+
+    def make_schema_project(self, bindings, schemas, documents, notes, reports=()):
+        temp_dir = tempfile.TemporaryDirectory(prefix="flyb-schema-e2e-")
+        self.addCleanup(temp_dir.cleanup)
+        directory = Path(temp_dir.name)
+        for relative_path, content in {**schemas, **documents}.items():
+            destination = directory / relative_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(content, encoding="utf-8")
+        config = directory / "app.flyb.cue"
+        config.write_text(
+            json.dumps(
+                {
+                    "source": "schema-e2e",
+                    "schemasByExtension": bindings,
+                    "reports": list(reports),
+                    "notes": notes,
+                    "relationships": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        return config, directory
+
     def copy_fixture(self, config_name, extra_files=()):
         temp_dir = tempfile.TemporaryDirectory(prefix="flyb-e2e-")
         self.addCleanup(temp_dir.cleanup)
@@ -131,6 +163,266 @@ class FlybE2E(unittest.TestCase):
             "ingredient",
         )
         self.assert_result(result, 0, golden("lint-orphans.stdout.golden"))
+
+    def test_lint_documents_projects_json_yaml_and_csv_from_manifest_root(self):
+        todo_schema = json.dumps(
+            {
+                "type": "object",
+                "required": ["title"],
+                "properties": {"title": {"type": "string"}},
+            }
+        )
+        csv_schema = json.dumps(
+            {
+                "type": "object",
+                "required": ["columns", "rows"],
+                "properties": {
+                    "columns": {"type": "array", "items": {"type": "string"}},
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["id"],
+                            "properties": {"id": {"type": "string"}},
+                        },
+                    },
+                },
+            }
+        )
+        config, _ = self.make_schema_project(
+            {
+                ".json": "schemas/generic.schema.json",
+                ".todo.json": "schemas/todo.schema.json",
+                ".todo.yaml": "schemas/todo.schema.json",
+                ".todo.csv": "schemas/csv.schema.json",
+            },
+            {
+                "schemas/generic.schema.json": '{"type":"string"}',
+                "schemas/todo.schema.json": todo_schema,
+                "schemas/csv.schema.json": csv_schema,
+            },
+            {
+                "inputs/weekly.todo.json": '{"title":"Weekly"}',
+                "inputs/inbox.todo.yaml": "title: Inbox\n",
+                "inputs/backlog.todo.csv": "id,title\n001,Write tests\n",
+            },
+            [
+                {
+                    "name": "weekly",
+                    "title": "Weekly",
+                    "filepath": "inputs/weekly.todo.json",
+                },
+                {
+                    "name": "inbox",
+                    "title": "Inbox",
+                    "filepath": "inputs/inbox.todo.yaml",
+                },
+                {
+                    "name": "backlog",
+                    "title": "Backlog",
+                    "filepath": "inputs/backlog.todo.csv",
+                },
+            ],
+            reports=[
+                {
+                    "title": "Ignored output",
+                    "filepath": "out/ignored.todo.json",
+                    "sections": [],
+                }
+            ],
+        )
+        with tempfile.TemporaryDirectory(prefix="flyb-other-cwd-") as other_cwd:
+            result = self.run_flyb_from(
+                other_cwd, "lint", "documents", "--config", config
+            )
+        self.assert_result(result, 0, b'{"diagnostics":[]}\n')
+
+    def test_lint_documents_includes_notes_not_referenced_by_reports(self):
+        config, _ = self.make_schema_project(
+            {".todo.json": "schemas/todo.json"},
+            {
+                "schemas/todo.json": json.dumps(
+                    {
+                        "type": "object",
+                        "required": ["title"],
+                        "properties": {"title": {"type": "string"}},
+                    }
+                )
+            },
+            {
+                "inputs/valid.todo.json": '{"title":"Valid"}',
+                "inputs/invalid.todo.json": '{"title":42}',
+            },
+            [
+                {
+                    "name": "valid",
+                    "title": "Valid",
+                    "filepath": "inputs/valid.todo.json",
+                },
+                {
+                    "name": "unused",
+                    "title": "Unused",
+                    "filepath": "inputs/invalid.todo.json",
+                },
+            ],
+            reports=[
+                {
+                    "title": "Only one note is listed",
+                    "filepath": "out/report.md",
+                    "sections": [
+                        {
+                            "title": "Inputs",
+                            "sections": [{"title": "Valid", "notes": ["valid"]}],
+                        }
+                    ],
+                }
+            ],
+        )
+        result = self.run_flyb("lint", "documents", "--config", config)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr, b"")
+        payload = json.loads(result.stdout)
+        self.assertEqual(len(payload["diagnostics"]), 1)
+        diagnostic = payload["diagnostics"][0]
+        self.assertEqual(diagnostic["code"], "document-schema-violation")
+        self.assertEqual(diagnostic["documentPath"], "inputs/invalid.todo.json")
+        self.assertEqual(diagnostic["schemaPath"], "schemas/todo.json")
+        self.assertEqual(diagnostic["instancePath"], "/title")
+
+    def test_schema_annotations_render_and_hidden_values_do_not_leak(self):
+        config, _ = self.make_schema_project(
+            {".todo.json": "schemas/todo.json"},
+            {
+                "schemas/todo.json": json.dumps(
+                    {
+                        "$schema": "https://json-schema.org/draft/2020-12/schema",
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string",
+                                "markdown": {"type": "heading", "level": 3},
+                            },
+                            "details": {
+                                "type": "string",
+                                "markdown": {"type": "paragraph"},
+                            },
+                            "secret": {
+                                "type": "string",
+                                "markdown": {"type": "hidden"},
+                            },
+                            "tags": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "markdown": {"type": "bullet-list"},
+                            },
+                        },
+                        "required": ["title", "details", "secret", "tags"],
+                    }
+                )
+            },
+            {
+                "inputs/weekly.todo.json": json.dumps(
+                    {
+                        "title": "Write tests",
+                        "details": "Exercise validation.",
+                        "secret": "NEVER PRINT",
+                        "tags": ["design", "e2e"],
+                    }
+                )
+            },
+            [
+                {
+                    "name": "todo",
+                    "title": "Todo",
+                    "filepath": "inputs/weekly.todo.json",
+                    "arguments": ["render-document=schema"],
+                }
+            ],
+            reports=[
+                {
+                    "title": "Todo report",
+                    "filepath": "out/todo.md",
+                    "sections": [
+                        {
+                            "title": "Tasks",
+                            "sections": [{"title": "Weekly", "notes": ["todo"]}],
+                        }
+                    ],
+                }
+            ],
+        )
+        lint = self.run_flyb("lint", "documents", "--config", config)
+        self.assert_result(lint, 0, b'{"diagnostics":[]}\n')
+        self.assert_result(self.run_flyb("generate", "markdown", "--config", config), 0)
+        rendered = (config.parent / "out" / "todo.md").read_text(encoding="utf-8")
+        self.assertIn("### Write tests", rendered)
+        self.assertIn(r"Exercise validation\.", rendered)
+        self.assertIn("- design\n- e2e", rendered)
+        self.assertNotIn("NEVER PRINT", rendered)
+
+    def test_unsupported_hidden_annotation_leaves_all_outputs_unchanged(self):
+        config, directory = self.make_schema_project(
+            {".todo.json": "schemas/todo.json"},
+            {
+                "schemas/todo.json": json.dumps(
+                    {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string",
+                                "markdown": {"type": "heading", "level": 2},
+                            },
+                            "secret": {"type": "string"},
+                        },
+                        "allOf": [
+                            {"properties": {"secret": {"markdown": {"type": "hidden"}}}}
+                        ],
+                    }
+                )
+            },
+            {"inputs/weekly.todo.json": '{"title":"Todo","secret":"private"}'},
+            [
+                {
+                    "name": "todo",
+                    "title": "Todo",
+                    "filepath": "inputs/weekly.todo.json",
+                    "arguments": ["render-document=schema"],
+                }
+            ],
+            reports=[
+                {
+                    "title": "Existing",
+                    "filepath": "out/existing.md",
+                    "sections": [
+                        {
+                            "title": "Tasks",
+                            "sections": [{"title": "Weekly", "notes": ["todo"]}],
+                        }
+                    ],
+                },
+                {
+                    "title": "Missing",
+                    "filepath": "out/missing.md",
+                    "sections": [
+                        {
+                            "title": "Tasks",
+                            "sections": [{"title": "Weekly", "notes": ["todo"]}],
+                        }
+                    ],
+                },
+            ],
+        )
+        output = directory / "out"
+        output.mkdir()
+        existing = output / "existing.md"
+        existing.write_text("old report\n", encoding="utf-8")
+        result = self.run_flyb("generate", "markdown", "--config", config)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"inputs/weekly.todo.json", result.stderr)
+        self.assertIn(b"schemas/todo.json", result.stderr)
+        self.assertEqual(existing.read_text(encoding="utf-8"), "old report\n")
+        self.assertFalse((output / "missing.md").exists())
 
     def test_generate_markdown_writes_report_files(self):
         config = self.copy_fixture("markdown.raw.json")

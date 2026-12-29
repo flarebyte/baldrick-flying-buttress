@@ -3,6 +3,7 @@ meta:
   function_list:
     - Lint
     - loadAndCompileSchema
+    - mostSpecificInstanceLocation
     - sortDiagnostics
   import_files_list:
     - context

@@ -137,7 +137,7 @@ func Lint(ctx context.Context, raw domain.RawApp) ([]Diagnostic, error) {
 		if err := compiled.schema.Validate(projected.Value); err != nil {
 			var validationErr *jsonschema.ValidationError
 			if errors.As(err, &validationErr) {
-				pointer := InstancePointer(validationErr.InstanceLocation)
+				pointer := InstancePointer(mostSpecificInstanceLocation(validationErr))
 				location := projected.Locations[pointer]
 				diagnostics = append(diagnostics, Diagnostic{
 					Code: "document-schema-violation", Severity: "error", Message: validationErr.Error(),
@@ -153,6 +153,20 @@ func Lint(ctx context.Context, raw domain.RawApp) ([]Diagnostic, error) {
 		}
 	}
 	return sortDiagnostics(diagnostics), nil
+}
+
+func mostSpecificInstanceLocation(validationErr *jsonschema.ValidationError) []string {
+	if validationErr == nil {
+		return nil
+	}
+	location := validationErr.InstanceLocation
+	for _, cause := range validationErr.Causes {
+		candidate := mostSpecificInstanceLocation(cause)
+		if len(candidate) > len(location) {
+			location = candidate
+		}
+	}
+	return location
 }
 
 var errSchemaUnavailable = errors.New("schema unavailable")

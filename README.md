@@ -101,6 +101,7 @@ relationships: [{
 - `flyb list names`
 - `flyb lint names`
 - `flyb lint orphans`
+- `flyb lint documents`
 - `flyb generate markdown`
 - `flyb generate json`
 - `flyb export cue`
