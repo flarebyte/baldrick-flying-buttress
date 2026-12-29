@@ -13,12 +13,12 @@ meta:
     - urllib.request
   language: python
   method_list:
+    - GitHubWorkflowsTest.test_go_flarebyte_workflows_pin_latest_stable_extension
     - GitHubWorkflowsTest.test_go_workflows_do_not_use_macos_runners
-    - GitHubWorkflowsTest.test_manual_release_uses_python_without_dispatch_inputs
-    - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check
-    - GitHubWorkflowsTest.test_release_workflow_pins_latest_stable_gh_flarebyte
+    - GitHubWorkflowsTest.test_manual_release_only_runs_unit_tests_and_builds
+    - GitHubWorkflowsTest.test_pull_request_and_main_push_workflow_provides_the_required_ci_check
   testcase_titles_list:
+    - GitHubWorkflowsTest.test_go_flarebyte_workflows_pin_latest_stable_extension
     - GitHubWorkflowsTest.test_go_workflows_do_not_use_macos_runners
-    - GitHubWorkflowsTest.test_manual_release_uses_python_without_dispatch_inputs
-    - GitHubWorkflowsTest.test_pull_request_workflow_provides_the_required_ci_check
-    - GitHubWorkflowsTest.test_release_workflow_pins_latest_stable_gh_flarebyte
+    - GitHubWorkflowsTest.test_manual_release_only_runs_unit_tests_and_builds
+    - GitHubWorkflowsTest.test_pull_request_and_main_push_workflow_provides_the_required_ci_check

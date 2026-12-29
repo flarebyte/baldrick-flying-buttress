@@ -3,7 +3,7 @@
 See the [README](README.md) for installation and CLI usage. The generated
 [flow design](doc/design/FLOW_DESIGN.md) traces the validation and reporting paths.
 
-Run these commands from the repository root. Use Go 1.24 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
+Run these commands from the repository root. Use Go 1.24 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite and release scripts use Python’s standard library.
 
 ## Build and check
 
@@ -76,6 +76,6 @@ Flyb E2E coverage is split by command area across `e2e/test_flyb_*.py`; shared s
 
 Use `gh flarebyte build` for an ordinary distribution build. To verify the version-stamped release binaries and checksums locally, use `python3 build_release.py`; the macOS Apple Silicon binary is cross-compiled with cgo disabled. Verify the checksums from `build/` with `shasum -a 256 -c checksums.txt`.
 
-For an authorized release, update `release.version` in `.gh-flarebyte.cue`, commit the change to the default branch, and use the **Manual release** workflow in GitHub Actions. It has no parameters and only runs from the default branch. The workflow checks the version, runs lint, unit and E2E tests, and runs the contract, race, and performance checks. It builds once and publishes the resulting artifacts, including the macOS binary consumed by Homebrew. Use `python3 release.py` locally to run the same process, or `python3 release.py --dry-run` to review the release action.
+For an authorized release, update `release.version` in `.gh-flarebyte.cue`, commit the change to the default branch, and use the **Manual release** workflow in GitHub Actions. It has no parameters and only runs from the default branch. CI runs lint, Go vet, race tests, and E2E on pull requests and pushes to `main`; the release workflow then runs unit tests and builds the release assets before publishing. Use `python3 release.py --check-only` locally to run the release tests and builds without publishing. Use `python3 release.py --dry-run` to review the configured tag without running checks.
 
 Existing checkouts can also set `release.versionSource` to a YAML project file that contains a `version` field. Set one version source in the release block.

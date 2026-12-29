@@ -6,6 +6,7 @@ meta:
     - ReadSchema
   import_files_list:
     - context
+    - errors
     - fmt
     - github.com/flarebyte/baldrick-flying-buttress/internal/safety
     - io
