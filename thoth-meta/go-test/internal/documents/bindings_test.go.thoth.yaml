@@ -1,0 +1,9 @@
+locator: internal/documents/bindings_test.go
+meta:
+  function_list:
+    - TestCleanRelativePath
+    - TestParseBindingsAndMatch
+    - TestValidExtension
+  import_files_list:
+    - testing
+  language: go

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"cuelang.org/go/cue/cuecontext"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
 )
 
@@ -97,5 +98,53 @@ func TestAppDataValidatorCanonicalDiagnosticLocationAndMetadata(t *testing.T) {
 		if got.Code != want[i].Code || got.Severity != want[i].Severity || got.Source != want[i].Source || got.Message != want[i].Message || got.Location != want[i].Location || got.Path != want[i].Path {
 			t.Fatalf("diagnostic %d mismatch: got %#v want %#v", i, got, want[i])
 		}
+	}
+}
+
+func TestSchemaPathAndDiagnosticHelpers(t *testing.T) {
+	if got := toCanonicalPath(nil); got != "" {
+		t.Fatalf("empty path = %q", got)
+	}
+	if got := toCanonicalPath([]string{"#RawApp", "reports", "0", "sections", "", "1", "title"}); got != "reports[0].sections[1].title" {
+		t.Fatalf("canonical path = %q", got)
+	}
+	if isReportSectionsPath("reports[0].sections") != true || isReportSectionsPath("reports[0].sections[1].sections") || isReportSectionsPath("notes[0].sections") {
+		t.Fatal("unexpected report sections path classification")
+	}
+	for _, test := range []struct {
+		path string
+		code string
+		ok   bool
+	}{
+		{path: "source", code: "FBV000", ok: true},
+		{path: "reports", code: "FBV100", ok: true},
+		{path: "notes", code: "FBV200", ok: true},
+		{path: "relationships", code: "FBV300", ok: true},
+		{path: "reports[0].sections[0].title", code: "FBV104", ok: true},
+		{path: "reports[0].title", code: "FBV101", ok: true},
+		{path: "reports[0].filepath", code: "FBV102", ok: true},
+		{path: "reports[0].sections", code: "FBV103", ok: true},
+		{path: "notes[0].name", code: "FBV201", ok: true},
+		{path: "notes[0].title", code: "FBV202", ok: true},
+		{path: "relationships[0].from", code: "FBV301", ok: true},
+		{path: "relationships[0].to", code: "FBV302", ok: true},
+		{path: "misc.field", code: "FBV001", ok: true},
+		{path: "", ok: false},
+	} {
+		diagnostic, ok := mapSchemaDiagnostic(test.path)
+		if ok != test.ok || (ok && diagnostic.Code != test.code) {
+			t.Errorf("mapSchemaDiagnostic(%q) = %#v, %v", test.path, diagnostic, ok)
+		}
+	}
+}
+
+func TestBuildRawAppValueFromConfigPath(t *testing.T) {
+	ctx := cuecontext.New()
+	if _, err := buildRawAppValue(ctx, domain.RawApp{ConfigPath: "missing-config.cue"}); err == nil {
+		t.Fatal("expected missing config error")
+	}
+	value, err := buildRawAppValue(ctx, domain.RawApp{ConfigPath: "../../doc/design-meta/app.cue"})
+	if err != nil || value.Err() != nil {
+		t.Fatalf("expected config value to compile, got %v", err)
 	}
 }

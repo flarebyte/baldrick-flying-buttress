@@ -1,0 +1,21 @@
+locator: internal/cli/generate_markdown_csv.go
+meta:
+  function_list:
+    - escapeMarkdownCells
+    - escapeMarkdownTableCell
+    - matchesAllFilters
+    - matchesAnyFilter
+    - renderFileCSV
+    - renderRawCSV
+    - sortCSVFilters
+    - valueAtColumn
+  import_files_list:
+    - bytes
+    - context
+    - encoding/csv
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/ordering
+    - github.com/flarebyte/baldrick-flying-buttress/internal/safety
+    - sort
+    - strings
+  language: go

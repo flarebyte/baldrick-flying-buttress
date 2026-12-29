@@ -1,6 +1,6 @@
 # Document schemas and rendering
 
-Proposed JSON Schema validation and annotation-driven rendering for referenced files.
+JSON Schema validation and annotation-driven rendering for referenced files.
 
 ## Document contract
 
@@ -105,7 +105,7 @@ An object-valued JSON Schema node can use the custom `markdown` keyword to descr
 
 The keyword value is an object with a required `type`. Its five variants are `heading` with a required integer `level` from 1 through 6, `code` with an optional nonempty string `language`, `paragraph`, `bullet-list`, and `hidden`. The last three take only `type`. The keyword schema uses `oneOf` and `unevaluatedProperties: false`, as shown in the typed example. Apply the extension meta-schema to each supported schema node. A property named `markdown` in an instance remains ordinary document data.
 
-**Proposed v1 rendering behavior**
+**Rendering behavior**
 
 - `heading` renders a nonempty single-line string as a Markdown heading at the specified level. `paragraph` renders a scalar as escaped plain text. `code` renders a string in a fenced block, with a fence longer than any run of backticks in the string. Use the optional language as the info string when it is a safe language token made of ASCII letters, digits, underscores, plus signs, or hyphens. Otherwise omit the info string.
 - `bullet-list` renders an array of scalars as escaped Markdown list items in source order. Strings render as text, and numbers, booleans, and null use JSON spelling. Normalize line breaks in a scalar list item to spaces so each value occupies one list item.

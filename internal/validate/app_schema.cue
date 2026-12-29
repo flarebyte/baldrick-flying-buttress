@@ -39,6 +39,9 @@
 
 	name?: string | null
 	modules?: [...string] | null
+	// Schema binding values are decoded by the document-schema feature so it
+	// can produce stable binding diagnostics for malformed entries.
+	schemasByExtension?: _ | null
 	argumentRegistry?: _ | null
 	graphIntegrityPolicy?: _ | null
 }

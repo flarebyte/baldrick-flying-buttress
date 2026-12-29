@@ -1,0 +1,8 @@
+locator: internal/documents/schema_test.go
+meta:
+  function_list:
+    - TestCompileSchemaAndReferences
+    - TestRejectSchemaResourceLoader
+  import_files_list:
+    - testing
+  language: go

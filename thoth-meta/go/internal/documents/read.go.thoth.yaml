@@ -1,0 +1,14 @@
+locator: internal/documents/read.go
+meta:
+  function_list:
+    - ReadConfined
+    - ReadDocument
+    - ReadSchema
+  import_files_list:
+    - context
+    - fmt
+    - github.com/flarebyte/baldrick-flying-buttress/internal/safety
+    - io
+    - os
+    - path/filepath
+  language: go

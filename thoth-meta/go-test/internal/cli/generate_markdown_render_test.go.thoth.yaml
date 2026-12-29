@@ -2,9 +2,11 @@ locator: internal/cli/generate_markdown_render_test.go
 meta:
   function_list:
     - TestOrphanRenderingWithFilters
+    - TestRenderMarkdownCollectsInvalidSectionArguments
     - TestRenderMarkdownDeterministicSections
     - TestRenderMarkdownPlainNote
     - TestRenderMarkdownPlainNoteWithLabelsEnabled
+    - TestRenderMarkdownPropagatesCanceledContext
     - TestRenderMarkdownTrailingNewline
     - TestRenderOrphanRowsDeterministic
     - TestRenderOrphanRowsEmpty

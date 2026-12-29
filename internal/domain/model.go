@@ -59,6 +59,7 @@ type RawApp struct {
 	Source               string                  `json:"source"`
 	Name                 string                  `json:"name"`
 	Modules              []string                `json:"modules"`
+	SchemasByExtension   any                     `json:"schemasByExtension"`
 	Reports              []RawReport             `json:"reports"`
 	Notes                []RawNote               `json:"notes"`
 	Relationships        []RawRelationship       `json:"relationships"`
@@ -221,6 +222,7 @@ type GraphIntegrityPolicy struct {
 type ValidatedApp struct {
 	Name                 string
 	ConfigDir            string
+	SchemasByExtension   any
 	Modules              []string
 	Reports              []Report
 	MarkdownReports      []MarkdownReport

@@ -2,10 +2,12 @@ locator: internal/fsio/atomic_test.go
 meta:
   function_list:
     - TestWriteFileAtomicCancellationNoDestinationAndNoTempFile
+    - TestWriteFileAtomicClosedTempWriteFailure
     - TestWriteFileAtomicCreateNewFile
     - TestWriteFileAtomicFailureCleansTempFileBestEffort
     - TestWriteFileAtomicRenameFailureLeavesOriginalUnchanged
     - TestWriteFileAtomicReplaceExistingFile
+    - TestWriteFileAtomicSetupAndChmodFailures
     - assertFileBytes
     - assertNoAtomicTempFiles
     - withRenameFailure

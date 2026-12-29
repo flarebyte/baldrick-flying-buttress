@@ -237,6 +237,7 @@ func newLintCmd(loaderFactory LoaderFactory, validator pipeline.AppValidator, co
 	}
 	cmd.AddCommand(newLintNamesCmd(loaderFactory, validator, configPath))
 	cmd.AddCommand(newLintOrphansCmd(loaderFactory, validator, configPath))
+	cmd.AddCommand(newLintDocumentsCmd(loaderFactory, configPath))
 	return cmd
 }
 

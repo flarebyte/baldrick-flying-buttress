@@ -33,6 +33,35 @@ func TestAppDataValidatorRegistryDiagnostics(t *testing.T) {
 	assertHasDiagnostics(t, report.Diagnostics, want, "registry")
 }
 
+func TestValueMatchesArgumentTypes(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		value      string
+		definition domain.ArgumentDefinition
+		want       bool
+	}{
+		{name: "string", value: "ok", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeString}, want: true},
+		{name: "empty string", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeString}},
+		{name: "strings", value: "a,b", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeStrings}, want: true},
+		{name: "empty list item", value: "a, ,b", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeStrings}},
+		{name: "boolean", value: "false", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeBoolean}, want: true},
+		{name: "invalid boolean", value: "yes", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeBoolean}},
+		{name: "integer", value: "12", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeInt}, want: true},
+		{name: "invalid integer", value: "1.2", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeInt}},
+		{name: "float", value: "1.2", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeFloat}, want: true},
+		{name: "invalid float", value: "one", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeFloat}},
+		{name: "enum", value: "table", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeEnum, AllowedValues: []string{"table", "raw"}}, want: true},
+		{name: "invalid enum", value: "json", definition: domain.ArgumentDefinition{ValueType: domain.ArgumentValueTypeEnum, AllowedValues: []string{"table", "raw"}}},
+		{name: "unknown", value: "x", definition: domain.ArgumentDefinition{ValueType: "unknown"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := valueMatchesType(test.value, test.definition); got != test.want {
+				t.Fatalf("valueMatchesType() = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
 func TestAppDataValidatorRegistryNormalizedOrder(t *testing.T) {
 	t.Parallel()
 

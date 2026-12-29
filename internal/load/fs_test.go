@@ -2,6 +2,8 @@ package load
 
 import (
 	"context"
+	"cuelang.org/go/cue/cuecontext"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +11,20 @@ import (
 
 	"github.com/flarebyte/baldrick-flying-buttress/internal/safety"
 )
+
+func TestCompileConfigValueInContext(t *testing.T) {
+	if _, _, err := CompileConfigValueInContext(nil, "testdata/app.cue"); err == nil || !strings.Contains(err.Error(), "cue context is required") {
+		t.Fatalf("expected missing CUE context error, got %v", err)
+	}
+	ctx := cuecontext.New()
+	value, path, err := CompileConfigValueInContext(ctx, filepath.Join("testdata", "app.cue"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != filepath.Join("testdata", "app.cue") || value.Err() != nil {
+		t.Fatalf("unexpected compiled config path/value: %q, %v", path, value.Err())
+	}
+}
 
 func TestFSAppLoaderLoadSuccess(t *testing.T) {
 	t.Parallel()
@@ -24,6 +40,17 @@ func TestFSAppLoaderLoadSuccess(t *testing.T) {
 	}
 	if got.Source != "fixture-app" {
 		t.Fatalf("expected source fixture-app, got %q", got.Source)
+	}
+}
+
+func TestFSAppLoaderRejectsEmptyPathAndCanceledContext(t *testing.T) {
+	if _, err := (FSAppLoader{}).Load(context.Background()); err == nil || !strings.Contains(err.Error(), "config path is required") {
+		t.Fatalf("expected empty path error, got %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (FSAppLoader{ConfigPath: filepath.Join("testdata", "app.cue")}).Load(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancellation, got %v", err)
 	}
 }
 

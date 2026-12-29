@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/flarebyte/baldrick-flying-buttress/internal/documents"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/fsio"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/ordering"
@@ -67,8 +68,9 @@ func writeMarkdownReportsWithWorkers(ctx context.Context, app domain.ValidatedAp
 	}
 	diagnostics := make([]domain.Diagnostic, 0)
 	registry := renderer.ResolveRegistry()
+	documentRenderer := documents.NewRenderSession(app.ConfigDir, app.SchemasByExtension)
 	orderedReports := ordering.MarkdownReports(app.MarkdownReports)
-	rendered, renderDiagnostics, err := renderReportsConcurrently(ctx, app, noteByID, registry, orderedReports, normalizeWorkerCount(workers))
+	rendered, renderDiagnostics, err := renderReportsConcurrently(ctx, app, noteByID, registry, documentRenderer, orderedReports, normalizeWorkerCount(workers))
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +105,7 @@ func renderReportsConcurrently(
 	app domain.ValidatedApp,
 	noteByID map[string]domain.Note,
 	registry renderer.Registry,
+	documentRenderer *documents.RenderSession,
 	reports []domain.MarkdownReport,
 	workers int,
 ) ([]markdownRenderedReport, []domain.Diagnostic, error) {
@@ -126,7 +129,7 @@ func renderReportsConcurrently(
 						return
 					}
 					destination := filepath.Join(app.ConfigDir, job.report.Filepath)
-					content, sectionDiagnostics, err := renderMarkdownReport(ctx, job.report, noteByID, app, registry)
+					content, sectionDiagnostics, err := renderMarkdownReportWithDocuments(ctx, job.report, noteByID, app, registry, documentRenderer)
 					if err != nil {
 						cancel()
 						results <- markdownRenderedReport{index: job.index, destination: destination, err: err}

@@ -1,6 +1,7 @@
 locator: internal/validate/app_data_test_helpers_test.go
 meta:
   function_list:
+    - TestCollectDiagnosticsCanonicalizesNilAndOrder
     - assertHasDiagnostics
     - rawAppWithMinimalShape
     - validateRaw

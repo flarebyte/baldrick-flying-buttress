@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/flarebyte/baldrick-flying-buttress/internal/documents"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/domain"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/graph"
 	"github.com/flarebyte/baldrick-flying-buttress/internal/ordering"
@@ -20,6 +21,10 @@ import (
 )
 
 func renderMarkdownReport(ctx context.Context, report domain.MarkdownReport, noteByID map[string]domain.Note, app domain.ValidatedApp, registry renderer.Registry) (string, []domain.Diagnostic, error) {
+	return renderMarkdownReportWithDocuments(ctx, report, noteByID, app, registry, nil)
+}
+
+func renderMarkdownReportWithDocuments(ctx context.Context, report domain.MarkdownReport, noteByID map[string]domain.Note, app domain.ValidatedApp, registry renderer.Registry, documentRenderer *documents.RenderSession) (string, []domain.Diagnostic, error) {
 	var b strings.Builder
 	diagnostics := make([]domain.Diagnostic, 0)
 	writeMarkdownHeading(&b, 1, report.Title)
@@ -176,7 +181,7 @@ func renderMarkdownReport(ctx context.Context, report domain.MarkdownReport, not
 				if labels := renderNoteLabels(h3.Arguments, note); labels != "" {
 					writeMarkdownParagraph(&b, labels)
 				}
-				body, err := renderNoteBody(ctx, note, app.ConfigDir)
+				body, err := renderNoteBodyWithDocuments(ctx, note, app.ConfigDir, documentRenderer)
 				if err != nil {
 					return "", nil, fmt.Errorf("render note %s: %w", note.ID, err)
 				}

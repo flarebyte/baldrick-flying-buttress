@@ -5,10 +5,12 @@ meta:
     - CheckCSVFileSize
     - CheckCSVRenderedRows
     - CheckConfigFileSize
+    - CheckDocumentFileSize
     - CheckGraphRenderNodeCount
     - CheckNotesCount
     - CheckRelationshipsCount
     - CheckReportsCount
+    - CheckSchemaFileSize
     - IsLimitError
     - newLimitError
   import_files_list:

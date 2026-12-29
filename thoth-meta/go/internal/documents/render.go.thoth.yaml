@@ -1,0 +1,19 @@
+locator: internal/documents/render.go
+meta:
+  function_list:
+    - NewRenderSession
+    - localMarkdownMetaSchemas
+    - renderDocumentError
+  import_files_list:
+    - context
+    - embed
+    - errors
+    - fmt
+    - github.com/santhosh-tekuri/jsonschema/v6
+    - io/fs
+    - strings
+    - sync
+  language: go
+  method_list:
+    - renderSessionRender
+    - renderSessionschema

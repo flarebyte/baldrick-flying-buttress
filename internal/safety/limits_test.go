@@ -121,6 +121,28 @@ func TestCheckCSVFileSize(t *testing.T) {
 	}
 }
 
+func TestCheckDocumentAndSchemaFileSize(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		check func(int64) error
+		limit int64
+		label string
+	}{
+		{name: "document", check: CheckDocumentFileSize, limit: MaxDocumentFileBytes, label: "document file too large"},
+		{name: "schema", check: CheckSchemaFileSize, limit: MaxSchemaFileBytes, label: "schema file too large"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := test.check(test.limit); err != nil {
+				t.Fatalf("size at limit rejected: %v", err)
+			}
+			err := test.check(test.limit + 1)
+			if err == nil || !strings.Contains(err.Error(), test.label) || !IsLimitError(err) {
+				t.Fatalf("expected %s limit error, got %v", test.label, err)
+			}
+		})
+	}
+}
+
 func TestCheckCSVRenderedRows(t *testing.T) {
 	t.Parallel()
 

@@ -1,0 +1,12 @@
+locator: internal/graph/graph_render_order.go
+meta:
+  function_list:
+    - branchPriorityRank
+    - buildAdjForRender
+    - cmpString
+    - compareBranchPriority
+    - orderedNodeIDs
+  import_files_list:
+    - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - slices
+  language: go

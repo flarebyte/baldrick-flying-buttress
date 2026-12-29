@@ -6,9 +6,13 @@ meta:
     - TestDetectCyclicAndRenderCycleBack
     - TestDetectDAGAndRenderRepetitionLimit
     - TestDetectTreeShapeAndRender
+    - TestGraphOrderingAndDisplayHelpers
+    - TestGraphQueryArguments
+    - TestRelationshipHasLabelChecksPrimaryAndCSVLabels
     - TestRenderMarkdownTextNodeLimitExceeded
     - TestRenderMarkdownTextWithBranchPriorityAndTitleOrder
     - TestResolveCyclePolicy
+    - TestResolveCyclePolicyAllowAndInvalid
     - TestResolveQueryInvalidArgs
     - TestSelectByLabels
     - TestSelectWithDepthLimit

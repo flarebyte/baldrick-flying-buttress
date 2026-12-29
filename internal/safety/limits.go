@@ -10,6 +10,8 @@ import (
 
 const (
 	MaxConfigFileBytes            int64 = 1 << 20
+	MaxDocumentFileBytes          int64 = 1 << 20
+	MaxSchemaFileBytes            int64 = 1 << 20
 	MaxReportsCount                     = 2000
 	MaxNotesCount                       = 10000
 	MaxRelationshipsCount               = 20000
@@ -51,6 +53,20 @@ func CheckCSVFileSize(size int) error {
 		return nil
 	}
 	return newLimitError("csv file too large: %d bytes exceeds limit %d bytes", size, MaxCSVFileBytes)
+}
+
+func CheckDocumentFileSize(size int64) error {
+	if size <= MaxDocumentFileBytes {
+		return nil
+	}
+	return newLimitError("document file too large: %d bytes exceeds limit %d bytes", size, MaxDocumentFileBytes)
+}
+
+func CheckSchemaFileSize(size int64) error {
+	if size <= MaxSchemaFileBytes {
+		return nil
+	}
+	return newLimitError("schema file too large: %d bytes exceeds limit %d bytes", size, MaxSchemaFileBytes)
 }
 
 func CheckCSVRenderedRows(rows int) error {

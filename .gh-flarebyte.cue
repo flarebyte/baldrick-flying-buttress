@@ -116,12 +116,12 @@ e2e: {
 }
 
 coverage: {
-  min:        80
+  min:        90
   enforceMin: true
 }
 
 release: {
-  version:    "0.11.2"
+  version:    "0.12.0"
   tagPrefix:        "v"
   notesMode:        "generate-notes"
   includeArtifacts: true

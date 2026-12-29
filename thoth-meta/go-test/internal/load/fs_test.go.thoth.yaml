@@ -1,14 +1,18 @@
 locator: internal/load/fs_test.go
 meta:
   function_list:
+    - TestCompileConfigValueInContext
     - TestFSAppLoaderConfigTooLarge
     - TestFSAppLoaderLoadCuePackageFromFile
     - TestFSAppLoaderLoadDirectoryResolvesAppCue
     - TestFSAppLoaderLoadSuccess
     - TestFSAppLoaderMalformedInput
     - TestFSAppLoaderMissingFile
+    - TestFSAppLoaderRejectsEmptyPathAndCanceledContext
   import_files_list:
     - context
+    - cuelang.org/go/cue/cuecontext
+    - errors
     - github.com/flarebyte/baldrick-flying-buttress/internal/safety
     - os
     - path/filepath

@@ -89,3 +89,24 @@ func TestAppDataValidatorConfiguredArgumentsContextFields(t *testing.T) {
 		t.Fatalf("unexpected note diagnostic context: %#v", noteDiag)
 	}
 }
+
+func TestRenderDocumentBuiltinArgumentScope(t *testing.T) {
+	raw := domain.RawApp{
+		Reports: []domain.RawReport{{Sections: []domain.RawReportSection{{Arguments: []string{"render-document=schema"}}}}},
+		Notes: []domain.RawNote{
+			{Name: "valid", Filepath: "todo.json", Arguments: []string{"render-document=schema"}},
+			{Name: "invalid-value", Filepath: "todo.json", Arguments: []string{"render-document=other"}},
+			{Name: "inline", Arguments: []string{"render-document=schema"}},
+		},
+	}
+	diagnostics := validateConfiguredArguments(raw, domain.ArgumentRegistry{})
+	want := []diagExpectation{
+		{code: "FBC003", path: "reports[0].sections[0].arguments[0]"},
+		{code: "FBC004", path: "notes[1].arguments[0]"},
+		{code: "FBC003", path: "notes[2].arguments[0]"},
+	}
+	assertHasDiagnostics(t, diagnostics, want, "configured-args")
+	if len(diagnostics) != len(want) {
+		t.Fatalf("valid built-in option should produce no diagnostic, got %#v", diagnostics)
+	}
+}

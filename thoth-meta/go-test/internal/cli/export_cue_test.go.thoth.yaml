@@ -1,9 +1,15 @@
 locator: internal/cli/export_cue_test.go
 meta:
   function_list:
+    - TestCanonicalRawArgumentDefinitionsSortsNestedValues
     - TestEncodeRawAppToCueDeterministicAndNormalized
+    - TestRunExportCueValidatesInputsAndPropagatesLoaderErrors
   import_files_list:
+    - bytes
+    - context
+    - errors
     - github.com/flarebyte/baldrick-flying-buttress/internal/domain
+    - github.com/flarebyte/baldrick-flying-buttress/internal/pipeline
     - strings
     - testing
   language: go

@@ -3,7 +3,7 @@
 See the [README](README.md) for installation and CLI usage. The generated
 [flow design](doc/design/FLOW_DESIGN.md) traces the validation and reporting paths.
 
-Run these commands from the repository root. Use Go 1.23 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
+Run these commands from the repository root. Use Go 1.24 or newer, Git, Python 3, Ruff, Biome 2.6.10 or newer, golangci-lint, and GitHub CLI with `gh-flarebyte` installed. Go resolves dependencies from `go.mod`. The E2E suite uses Python’s standard library. Bun is used by the release scripts.
 
 ## Build and check
 
@@ -68,6 +68,8 @@ PATH="$PWD/.e2e-bin:$PATH" gh flarebyte doc
 ```
 
 Run `gh flarebyte meta` after changing Go source, Go tests, or the Python E2E suite. It requires Thoth and npm's `npx`. Review changes under `thoth-meta` and check the pipeline summary for errors.
+
+Flyb E2E coverage is split by command area across `e2e/test_flyb_*.py`; shared subprocess and fixture helpers live in `e2e/flyb_e2e_support.py`.
 
 ## Prepare a release
 

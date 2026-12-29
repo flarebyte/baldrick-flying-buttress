@@ -96,3 +96,71 @@ func TestRunPropagatesCancellationAcrossStages(t *testing.T) {
 		t.Fatalf("expected no stage calls after canceled context, got %#v", calls)
 	}
 }
+
+func TestRunRejectsMissingDependencies(t *testing.T) {
+	loader := LoaderFunc(func(context.Context) (domain.RawApp, error) { return domain.RawApp{}, nil })
+	validator := ValidatorFunc(func(context.Context, domain.RawApp) (domain.ValidatedApp, domain.ValidationReport, error) {
+		return domain.ValidatedApp{}, domain.ValidationReport{}, nil
+	})
+	action := testAction{}
+	for _, test := range []struct {
+		name      string
+		ctx       context.Context
+		loader    AppLoader
+		validator AppValidator
+		action    CommandAction
+	}{
+		{name: "loader", ctx: context.Background(), validator: validator, action: action},
+		{name: "validator", ctx: context.Background(), loader: loader, action: action},
+		{name: "action", ctx: context.Background(), loader: loader, validator: validator},
+		{name: "context", loader: loader, validator: validator, action: action},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if err := Run(test.ctx, test.loader, test.validator, test.action); err == nil {
+				t.Fatal("expected missing dependency error")
+			}
+		})
+	}
+}
+
+func TestRunPropagatesStageErrors(t *testing.T) {
+	wantErr := errors.New("stage failed")
+	baseValidator := ValidatorFunc(func(context.Context, domain.RawApp) (domain.ValidatedApp, domain.ValidationReport, error) {
+		return domain.ValidatedApp{}, domain.ValidationReport{}, nil
+	})
+	baseAction := testAction{run: func(context.Context, domain.ValidatedApp, domain.ValidationReport) error { return nil }}
+	cases := []struct {
+		name      string
+		loader    AppLoader
+		validator AppValidator
+		action    CommandAction
+	}{
+		{
+			name:      "loader",
+			loader:    LoaderFunc(func(context.Context) (domain.RawApp, error) { return domain.RawApp{}, wantErr }),
+			validator: baseValidator,
+			action:    baseAction,
+		},
+		{
+			name:   "validator",
+			loader: LoaderFunc(func(context.Context) (domain.RawApp, error) { return domain.RawApp{}, nil }),
+			validator: ValidatorFunc(func(context.Context, domain.RawApp) (domain.ValidatedApp, domain.ValidationReport, error) {
+				return domain.ValidatedApp{}, domain.ValidationReport{}, wantErr
+			}),
+			action: baseAction,
+		},
+		{
+			name:      "action",
+			loader:    LoaderFunc(func(context.Context) (domain.RawApp, error) { return domain.RawApp{}, nil }),
+			validator: baseValidator,
+			action:    testAction{run: func(context.Context, domain.ValidatedApp, domain.ValidationReport) error { return wantErr }},
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			if err := Run(context.Background(), test.loader, test.validator, test.action); !errors.Is(err, wantErr) {
+				t.Fatalf("Run() error = %v, want %v", err, wantErr)
+			}
+		})
+	}
+}

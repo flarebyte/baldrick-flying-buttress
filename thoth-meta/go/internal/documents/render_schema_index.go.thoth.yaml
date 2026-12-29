@@ -1,0 +1,14 @@
+locator: internal/documents/render_schema_index.go
+meta:
+  function_list:
+    - indexSchemas
+    - preflightHiddenAnnotations
+    - resolveLocalSchemaRef
+    - traversableSchemaChildren
+  import_files_list:
+    - fmt
+    - net/url
+    - sort
+    - strconv
+    - strings
+  language: go

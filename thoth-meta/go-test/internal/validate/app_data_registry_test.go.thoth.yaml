@@ -3,6 +3,7 @@ meta:
   function_list:
     - TestAppDataValidatorRegistryDiagnostics
     - TestAppDataValidatorRegistryNormalizedOrder
+    - TestValueMatchesArgumentTypes
   import_files_list:
     - github.com/flarebyte/baldrick-flying-buttress/internal/domain
     - reflect

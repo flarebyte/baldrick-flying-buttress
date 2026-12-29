@@ -25,6 +25,10 @@ func validateConfiguredArguments(raw domain.RawApp, registry domain.ArgumentRegi
 					diagnostics = append(diagnostics, newArgumentDiagnostic("FBC001", "malformed configured argument", location, report.Title, section.Title, "", ""))
 					continue
 				}
+				if name == "render-document" {
+					diagnostics = append(diagnostics, newArgumentDiagnostic("FBC003", "argument used outside allowed scope", location, report.Title, section.Title, "", name))
+					continue
+				}
 				def, exists := byName[name]
 				if !exists {
 					diagnostics = append(diagnostics, newArgumentDiagnostic("FBC002", "unknown configured argument key", location, report.Title, section.Title, "", name))
@@ -46,6 +50,14 @@ func validateConfiguredArguments(raw domain.RawApp, registry domain.ArgumentRegi
 			name, value, ok := parseConfiguredArgument(entry)
 			if !ok {
 				diagnostics = append(diagnostics, newArgumentDiagnostic("FBC001", "malformed configured argument", location, "", "", note.Name, ""))
+				continue
+			}
+			if name == "render-document" {
+				if value != "schema" {
+					diagnostics = append(diagnostics, newArgumentDiagnostic("FBC004", "argument value does not match declared type", location, "", "", note.Name, name))
+				} else if note.Filepath == "" {
+					diagnostics = append(diagnostics, newArgumentDiagnostic("FBC003", "argument used outside allowed scope", location, "", "", note.Name, name))
+				}
 				continue
 			}
 			def, exists := byName[name]
