@@ -1,9 +1,12 @@
 # Shared from Baldrick Reserve (shared/go/cli/e2e/repo_organisation).
 # Edit the Reserve copy first, then sync it into consuming repositories.
 
+import json
+import os
 import re
 import textwrap
 import unittest
+from urllib.request import Request, urlopen
 
 from . import ROOT
 
@@ -54,3 +57,55 @@ class GitHubWorkflowsTest(unittest.TestCase):
                 f"{path.relative_to(ROOT)} must use Linux: Go CLI macOS artifacts "
                 "are cross-compiled with CGO_ENABLED=0, avoiding scarce macOS VMs.",
             )
+
+    def test_manual_release_uses_python_without_dispatch_inputs(self):
+        path = ROOT / ".github/workflows/release.yml"
+        self.assertTrue(path.is_file(), "Add .github/workflows/release.yml.")
+        workflow = path.read_text(encoding="utf-8")
+        self.assertRegex(
+            workflow,
+            r"(?m)^on:\s*\n\s+workflow_dispatch:\s*$",
+            "The release should start from the Actions button.",
+        )
+        self.assertNotRegex(workflow, r"(?m)^\s+inputs:")
+        self.assertIn("python3 release.py", workflow)
+        self.assertNotRegex(workflow, r"oven-sh/setup-bun|bun run")
+
+        for action in ("actions/checkout", "actions/setup-go", "actions/setup-python"):
+            with self.subTest(action=action):
+                pattern = rf"(?m)^\s+- uses: {re.escape(action)}@[0-9a-f]{{40}}\s+# v7\."
+                self.assertRegex(
+                    workflow,
+                    pattern,
+                    f"Use the Node 24 compatible major release of {action}.",
+                )
+
+    def test_release_workflow_pins_latest_stable_gh_flarebyte(self):
+        path = ROOT / ".github/workflows/release.yml"
+        workflow = path.read_text(encoding="utf-8")
+        pin = re.search(
+            r"gh extension install flarebyte/gh-flarebyte --pin (v[0-9]+\.[0-9]+\.[0-9]+)",
+            workflow,
+        )
+        self.assertIsNotNone(pin, "Pin a released gh-flarebyte version in release.yml.")
+
+        request = Request(
+            "https://api.github.com/repos/flarebyte/gh-flarebyte/releases/latest",
+            headers={
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "baldrick-reserve-workflow-test",
+            },
+        )
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        if token:
+            request.add_header("Authorization", f"Bearer {token}")
+        try:
+            with urlopen(request, timeout=10) as response:
+                latest = json.load(response).get("tag_name")
+        except (OSError, ValueError) as error:
+            self.fail(f"Could not check the latest gh-flarebyte release: {error}")
+        self.assertEqual(
+            pin[1],
+            latest,
+            "Update the release workflow pin to the latest stable gh-flarebyte release.",
+        )

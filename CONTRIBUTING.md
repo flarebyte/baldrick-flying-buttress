@@ -42,7 +42,8 @@ administrators can explicitly bypass CI when merging a PR.
 
 [`sync.gh-arrow.cue`](sync.gh-arrow.cue) maps the Go metadata pipelines from
 Reserve’s `go/all` profile and the shared `ready.sh` and repository checks
-from `go/cli`, including the config and PR workflow safeguards. It also maps
+from `go/cli`, including the config and PR workflow safeguards plus the
+manual release workflow and Python release scripts. It also maps
 the Python test metadata pipeline from
 `python/all`. The remaining repository checks cover Flyb’s own CLI layout.
 
@@ -73,8 +74,8 @@ Flyb E2E coverage is split by command area across `e2e/test_flyb_*.py`; shared s
 
 ## Prepare a release
 
-Use `gh flarebyte build` for an ordinary distribution build. To verify the version-stamped release binaries and checksums locally, use `bun run build-go.ts`; the macOS Apple Silicon binary is cross-compiled with cgo disabled. Verify the checksums from `build/` with `shasum -a 256 -c checksums.txt`.
+Use `gh flarebyte build` for an ordinary distribution build. To verify the version-stamped release binaries and checksums locally, use `python3 build_release.py`; the macOS Apple Silicon binary is cross-compiled with cgo disabled. Verify the checksums from `build/` with `shasum -a 256 -c checksums.txt`.
 
-For an authorized release, update `release.version` in `.gh-flarebyte.cue`, commit the change to the default branch, and use the **Manual release** workflow in GitHub Actions. It has no parameters and only runs from the default branch. The workflow checks the version, runs lint, unit and E2E tests, and runs the contract, race, and performance checks. It builds once and publishes the resulting artifacts, including the macOS binary consumed by Homebrew. Use `bun run release-go.ts` locally to run the same process, or `bun run release-go.ts --dry-run` to review the release action.
+For an authorized release, update `release.version` in `.gh-flarebyte.cue`, commit the change to the default branch, and use the **Manual release** workflow in GitHub Actions. It has no parameters and only runs from the default branch. The workflow checks the version, runs lint, unit and E2E tests, and runs the contract, race, and performance checks. It builds once and publishes the resulting artifacts, including the macOS binary consumed by Homebrew. Use `python3 release.py` locally to run the same process, or `python3 release.py --dry-run` to review the release action.
 
 Existing checkouts can also set `release.versionSource` to a YAML project file that contains a `version` field. Set one version source in the release block.
