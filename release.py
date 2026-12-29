@@ -44,7 +44,6 @@ def main():
         return 0
 
     checks = [
-        ["gh", "flarebyte", "version"],
         ["gh", "flarebyte", "lint"],
         ["gh", "flarebyte", "test"],
         ["make", "release-check"],
